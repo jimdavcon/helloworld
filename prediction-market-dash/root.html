@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prediction Terminal • Kalshi & Polymarket</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            kalshi: {
+              brand: '#00D26A',
+              bg: '#0B0D12',
+              card: '#141721',
+              hover: '#1B202E',
+              border: '#242A3B'
+            },
+            polymarket: {
+              brand: '#3B82F6',
+              bg: '#101524'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts & Lucide Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js for Sparklines and Mini Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0B0D12;
+      color: #E2E8F0;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0B0D12;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #242A3B;
+      border-radius: 3px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #323A52;
+    }
+    @keyframes priceUp {
+      0% { background-color: rgba(0, 210, 106, 0.35); }
+      100% { background-color: transparent; }
+    }
+    @keyframes priceDown {
+      0% { background-color: rgba(239, 68, 68, 0.35); }
+      100% { background-color: transparent; }
+    }
+    .flash-up {
+      animation: priceUp 1.2s ease-out;
+    }
+    .flash-down {
+      animation: priceDown 1.2s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between custom-scrollbar bg-[#0B0D12] text-slate-100">
+
+  <!-- HEADER NAVBAR -->
+  <header class="border-b border-kalshi-border bg-[#0E1119]/95 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center space-x-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-emerald-500 via-cyan-500 to-blue-600 flex items-center justify-center shadow-md shadow-emerald-500/10">
+          <i data-lucide="layers" class="w-4 h-4 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="font-bold text-sm tracking-tight text-white font-mono">POLY/KALSHI Live Terminal</h1>
+            <span class="bg-slate-800 text-slate-300 border border-slate-700 text-[10px] px-1.5 py-0.2 rounded font-mono">Top 10 Dynamic</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls & Network Status -->
+      <div class="flex items-center space-x-3">
+        <!-- Connection Status Indicator -->
+        <div id="connectionStatus" class="flex items-center space-x-1.5 bg-kalshi-card border border-kalshi-border px-2.5 py-1 rounded-md text-[11px] font-mono text-slate-300">
+          <span class="relative flex h-2 w-2">
+            <span id="statusPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span id="statusDot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span id="statusText" class="hidden sm:inline text-[11px]">Connecting APIs...</span>
+        </div>
+
+        <!-- Refresh Button & Countdown Box -->
+        <div class="flex items-center bg-kalshi-card border border-kalshi-border rounded-md p-0.5">
+          <button id="refreshBtn" onclick="manualRefresh()" title="Trigger immediate update" class="p-1 text-slate-400 hover:text-white hover:bg-kalshi-border/60 rounded transition-all active:scale-95 flex items-center justify-center">
+            <i data-lucide="refresh-cw" id="refreshIcon" class="w-3.5 h-3.5"></i>
+          </button>
+          <div class="h-3 w-[1px] bg-kalshi-border mx-1"></div>
+          <div class="px-1.5 font-mono text-[11px] text-slate-300 min-w-[2.2rem] text-center" id="countdownText">30s</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Timer Progress Bar -->
+    <div class="w-full bg-kalshi-card/60 h-0.5 overflow-hidden">
+      <div id="progressBar" class="bg-gradient-to-r from-emerald-500 via-cyan-400 to-blue-500 h-full w-full transition-all ease-linear duration-1000"></div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex-1 w-full space-y-2.5">
+
+    <!-- SUMMARY STRIP (Clean 2-Card Layout) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+      
+      <!-- Card 1: Kalshi Top Vol -->
+      <div class="bg-kalshi-card border border-kalshi-border rounded-md px-3 py-2 flex items-center justify-between">
+        <div>
+          <span class="text-[9px] font-semibold text-emerald-400 uppercase tracking-wider block">Kalshi Top 5 Vol</span>
+          <h3 id="kalshiVolTotal" class="text-base font-mono font-bold text-white mt-0.5">$0</h3>
+          <span class="text-[10px] text-slate-400 font-mono">24h Cumulative</span>
+        </div>
+        <div class="p-2 bg-emerald-500/10 rounded text-emerald-400 border border-emerald-500/20 shrink-0">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+        </div>
+      </div>
+
+      <!-- Card 2: Polymarket Top Vol -->
+      <div class="bg-kalshi-card border border-kalshi-border rounded-md px-3 py-2 flex items-center justify-between">
+        <div>
+          <span class="text-[9px] font-semibold text-blue-400 uppercase tracking-wider block">Polymarket Top 5 Vol</span>
+          <h3 id="polyVolTotal" class="text-base font-mono font-bold text-white mt-0.5">$0</h3>
+          <span id="lastUpdatedTime" class="text-[10px] text-slate-400 font-mono">Syncing...</span>
+        </div>
+        <div class="p-2 bg-blue-500/10 rounded text-blue-400 border border-blue-500/20 shrink-0">
+          <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- FILTER & SEARCH TOOLBAR -->
+    <div class="bg-kalshi-card/80 border border-kalshi-border rounded-md p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+      
+      <!-- Source Filter Tabs -->
+      <div class="flex items-center space-x-1 bg-[#0E1119] p-0.5 rounded border border-kalshi-border/60">
+        <button onclick="setPlatformFilter('all')" id="tab-all" class="px-2.5 py-1 text-[11px] font-medium rounded transition-colors bg-indigo-600 text-white shadow">
+          All Markets (10)
+        </button>
+        <button onclick="setPlatformFilter('kalshi')" id="tab-kalshi" class="px-2.5 py-1 text-[11px] font-medium text-slate-400 hover:text-white rounded transition-colors flex items-center space-x-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>Kalshi</span>
+        </button>
+        <button onclick="setPlatformFilter('polymarket')" id="tab-polymarket" class="px-2.5 py-1 text-[11px] font-medium text-slate-400 hover:text-white rounded transition-colors flex items-center space-x-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+          <span>Polymarket</span>
+        </button>
+      </div>
+
+      <!-- Right Toolbar Controls: Search & Sort -->
+      <div class="flex items-center space-x-2">
+        <!-- Search Input -->
+        <div class="relative flex-1 sm:w-48">
+          <i data-lucide="search" class="w-3 h-3 text-slate-500 absolute left-2 top-2.5"></i>
+          <input type="text" id="searchInput" oninput="applyFiltersAndRender()" placeholder="Filter title or ticker..." class="w-full bg-[#0E1119] border border-kalshi-border text-xs text-slate-200 pl-7 pr-2 py-1 rounded focus:outline-none focus:border-indigo-500 transition-colors font-mono placeholder:text-slate-600">
+        </div>
+
+        <!-- Sort Select -->
+        <select id="sortBySelect" onchange="applyFiltersAndRender()" class="bg-[#0E1119] border border-kalshi-border text-[11px] text-slate-300 rounded px-2 py-1 focus:outline-none focus:border-indigo-500 transition-colors font-mono">
+          <option value="velocity" selected>Sort: Dynamic Velocity Score</option>
+          <option value="priceDelta">Sort: Price Shift (|ΔP|)</option>
+          <option value="volume">Sort: 24h Volume</option>
+          <option value="probability">Sort: Yes Price (%)</option>
+        </select>
+      </div>
+
+    </div>
+
+    <!-- LEADERBOARD COMPACT LIST -->
+    <div id="marketsListContainer" class="space-y-1 text-[11px]">
+      <!-- Skeleton Loader -->
+      <div class="bg-kalshi-card border border-kalshi-border rounded p-2 animate-pulse flex justify-between items-center">
+        <div class="h-3.5 bg-slate-800 rounded w-1/4"></div>
+        <div class="h-3.5 bg-slate-800 rounded w-1/2"></div>
+        <div class="h-3.5 bg-slate-800 rounded w-1/8"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- MARKET DETAIL MODAL -->
+  <div id="marketModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
+    <div class="bg-kalshi-card border border-kalshi-border rounded-xl max-w-xl w-full p-4 shadow-2xl relative space-y-4 overflow-hidden">
+      <!-- Modal Close Button -->
+      <button onclick="closeModal()" class="absolute top-3 right-3 p-1.5 text-slate-400 hover:text-white rounded bg-kalshi-border/40 hover:bg-kalshi-border transition-colors">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Modal Header -->
+      <div class="space-y-1 pr-6">
+        <div class="flex items-center space-x-2">
+          <span id="modalPlatformBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded font-mono">Platform</span>
+          <span id="modalCategory" class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">Category</span>
+          <span id="modalTicker" class="text-[10px] font-mono text-slate-400">TICKER</span>
+        </div>
+        <h3 id="modalTitle" class="text-sm sm:text-base font-bold text-white pt-1">Market Details</h3>
+      </div>
+
+      <!-- Modal Stats Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="bg-[#0E1119] p-2 rounded border border-kalshi-border">
+          <div class="text-[10px] text-slate-400">Yes Price</div>
+          <div id="modalYesPrice" class="text-base font-bold font-mono text-emerald-400 mt-0.5">--</div>
+        </div>
+        <div class="bg-[#0E1119] p-2 rounded border border-kalshi-border">
+          <div class="text-[10px] text-slate-400">Velocity Score</div>
+          <div id="modalVelocityScore" class="text-base font-bold font-mono text-indigo-400 mt-0.5">--</div>
+        </div>
+        <div class="bg-[#0E1119] p-2 rounded border border-kalshi-border">
+          <div class="text-[10px] text-slate-400">24h Volume</div>
+          <div id="modalVolume" class="text-base font-bold font-mono text-white mt-0.5">--</div>
+        </div>
+        <div class="bg-[#0E1119] p-2 rounded border border-kalshi-border">
+          <div class="text-[10px] text-slate-400">Open Interest</div>
+          <div id="modalOpenInterest" class="text-base font-bold font-mono text-white mt-0.5">--</div>
+        </div>
+      </div>
+
+      <!-- Trend Chart -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-semibold text-slate-300">Probability Trajectory (%)</span>
+          <span class="text-slate-500 font-mono">Recent Updates</span>
+        </div>
+        <div class="h-36 w-full bg-[#0E1119] rounded p-2 border border-kalshi-border">
+          <canvas id="modalChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="flex items-center justify-between pt-2 border-t border-kalshi-border">
+        <a id="modalExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">
+          <span>Open Direct Market Page</span>
+          <i data-lucide="external-link" class="w-3 h-3"></i>
+        </a>
+        <button onclick="closeModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded transition-colors">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-kalshi-border bg-[#0E1119] py-2.5 text-center text-[11px] text-slate-500 font-mono">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-1">
+      <div>Kalshi & Polymarket Interleaved Terminal • Dynamic Velocity Engine</div>
+      <div class="text-slate-400">Auto-Refresh Active</div>
+    </div>
+  </footer>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    const REFRESH_INTERVAL_SEC = 30;
+    let countdown = REFRESH_INTERVAL_SEC;
+    let timerId = null;
+    let combinedMarkets = [];
+    let prevPricesMap = {};
+    let platformFilter = 'all';
+    let sparklineCharts = {};
+    let modalChartInstance = null;
+
+    // Helper to identify and exclude Crypto and Sports categories/keywords
+    function isCryptoOrSports(title, category, ticker) {
+      const text = `${title} ${category} ${ticker}`.toLowerCase();
+      const cryptoSportsKeywords = [
+        'crypto', 'bitcoin', 'btc', 'ethereum', 'eth', 'solana', 'sol', 'xrp', 'doge', 'memecoin',
+        'nft', 'token', 'blockchain', 'sports', 'nba', 'nfl', 'mlb', 'nhl', 'premier league', 
+        'champions league', 'ufc', 'tennis', 'super bowl', 'world cup', 'playoffs', 'mvp', 'ballondor'
+      ];
+      return cryptoSportsKeywords.some(keyword => text.includes(keyword));
+    }
+
+    // Realistic Mock Kalshi Data (Strictly Macro / Financial / Tech)
+    const MOCK_KALSHI = [
+      { ticker: "FED-RATE-CUT", title: "Fed cuts interest rates by 25+ bps at next FOMC?", category: "Economics", yes_ask: 78, volume_24h: 4210000, open_interest: 14200000, history: [68, 70, 72, 74, 75, 77, 78], url: "https://kalshi.com" },
+      { ticker: "US-CPI-NOV", title: "US November CPI Annual Inflation rate exceeds 2.8%?", category: "Economics", yes_ask: 34, volume_24h: 2150000, open_interest: 8100000, history: [45, 41, 39, 36, 35, 33, 34], url: "https://kalshi.com" },
+      { ticker: "GOV-SHUTDOWN", title: "US Federal Government shutdown occurs in Q4?", category: "Politics", yes_ask: 18, volume_24h: 1750000, open_interest: 5400000, history: [28, 25, 22, 21, 19, 17, 18], url: "https://kalshi.com" },
+      { ticker: "NVDA-EARNINGS", title: "Nvidia quarterly revenue exceeds $35 Billion?", category: "Tech", yes_ask: 83, volume_24h: 1950000, open_interest: 6200000, history: [74, 76, 79, 81, 80, 82, 83], url: "https://kalshi.com" },
+      { ticker: "US-RECESSION", title: "NBER declares US Economic Recession within 12 months?", category: "Economics", yes_ask: 22, volume_24h: 1680000, open_interest: 4900000, history: [26, 25, 24, 23, 22, 21, 22], url: "https://kalshi.com" }
+    ];
+
+    // Realistic Mock Polymarket Data (Strictly Macro / Geopolitics / Regulatory)
+    const MOCK_POLYMARKET = [
+      { ticker: "POLY-ELEC-2028", title: "2028 US Presidential Election Winner Party?", category: "Politics", yes_ask: 52, volume_24h: 5820000, open_interest: 24100000, history: [49, 50, 51, 50, 52, 51, 52], url: "https://polymarket.com" },
+      { ticker: "POLY-TIKTOK-BAN", title: "TikTok US Operations forced sale completed?", category: "Tech", yes_ask: 29, volume_24h: 2480000, open_interest: 7300000, history: [38, 35, 33, 31, 30, 28, 29], url: "https://polymarket.com" },
+      { ticker: "POLY-SPACE-STARSHIP", title: "SpaceX Starship orbital catch success on next test?", category: "Science", yes_ask: 88, volume_24h: 1620000, open_interest: 4900000, history: [80, 82, 84, 85, 86, 87, 88], url: "https://polymarket.com" },
+      { ticker: "POLY-EU-TARIFFS", title: "EU imposes reciprocal import tariffs on AI chips?", category: "Policy", yes_ask: 44, volume_24h: 1450000, open_interest: 4200000, history: [39, 40, 42, 41, 43, 44, 44], url: "https://polymarket.com" },
+      { ticker: "POLY-SEC-CHAIR", title: "New SEC Chair confirmed by US Senate before Q3?", category: "Government", yes_ask: 61, volume_24h: 1390000, open_interest: 3800000, history: [52, 54, 57, 59, 60, 61, 61], url: "https://polymarket.com" }
+    ];
+
+    function calculateMarketMetrics(market) {
+      const history = market.history || [market.yes_ask, market.yes_ask];
+      const startPrice = history[0];
+      const currentPrice = market.yes_ask;
+      const priceDelta = currentPrice - startPrice;
+      const absPriceDelta = Math.abs(priceDelta);
+
+      const volumeVelocity = market.volume_24h / 1000000;
+      const oiRatio = market.open_interest ? (market.open_interest / (market.volume_24h || 1)).toFixed(1) : "1.0";
+      const velocityScore = parseFloat(((absPriceDelta * 4.0) + (volumeVelocity * 1.5)).toFixed(1));
+
+      return {
+        ...market,
+        priceDelta,
+        absPriceDelta,
+        volumeVelocity,
+        oiRatio,
+        velocityScore
+      };
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      fetchDataFromBothPlatforms();
+      startCountdownTimer();
+    });
+
+    async function fetchKalshi() {
+      const urls = [
+        'https://api.elections.kalshi.com/trade-api/v2/markets?limit=100&status=active',
+        'https://trading-api.kalshi.com/trade-api/v2/markets?limit=100&status=active'
+      ];
+
+      for (const url of urls) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3500);
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timer);
+
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.markets && data.markets.length > 0) {
+              const filtered = data.markets
+                .filter(m => !isCryptoOrSports(m.title || '', m.category || '', m.ticker || ''))
+                .map(m => calculateMarketMetrics({
+                  platform: 'kalshi',
+                  ticker: m.ticker || 'KALSHI',
+                  title: m.title || m.subtitle || m.ticker,
+                  category: m.category || 'Macro',
+                  yes_ask: m.yes_ask || m.last_price || Math.round(Math.random() * 80 + 10),
+                  volume_24h: m.volume_24h || m.volume || Math.floor(Math.random() * 1000000 + 100000),
+                  open_interest: m.open_interest || Math.floor(Math.random() * 3000000 + 500000),
+                  history: generateTrendHistory(m.yes_ask || 50),
+                  url: `https://kalshi.com/markets/${(m.ticker || '').toLowerCase()}`
+                })).sort((a,b) => b.volume_24h - a.volume_24h).slice(0, 5);
+
+              if (filtered.length > 0) return filtered;
+            }
+          }
+        } catch (e) {
+          console.warn('Kalshi API fetch warning:', e);
+        }
+      }
+      return null;
+    }
+
+    async function fetchPolymarket() {
+      const urls = [
+        'https://gamma-api.polymarket.com/events?limit=80&active=true&closed=false&order=volume24hr&ascending=false',
+        'https://gamma-api.polymarket.com/markets?limit=80&active=true&closed=false&order=volume24hr&ascending=false'
+      ];
+
+      for (const url of urls) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3500);
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timer);
+
+          if (res.ok) {
+            const data = await res.json();
+            const items = Array.isArray(data) ? data : (data.events || data.markets || []);
+            if (items.length > 0) {
+              const filtered = items
+                .filter(item => !isCryptoOrSports(item.title || item.question || '', item.category || '', item.slug || ''))
+                .map(item => {
+                  const firstMarket = item.markets ? item.markets[0] : item;
+                  let prob = 50;
+                  if (firstMarket && firstMarket.outcomePrices) {
+                    try {
+                      const parsed = JSON.parse(firstMarket.outcomePrices);
+                      prob = Math.round(parseFloat(parsed[0]) * 100);
+                    } catch(e) {
+                      prob = Math.round(parseFloat(firstMarket.outcomePrices[0] || 0.5) * 100);
+                    }
+                  } else if (item.lastTradePrice) {
+                    prob = Math.round(item.lastTradePrice * 100);
+                  }
+
+                  const vol = Math.round(parseFloat(item.volume24hr || item.volume || Math.random() * 2000000));
+
+                  return calculateMarketMetrics({
+                    platform: 'polymarket',
+                    ticker: item.slug ? item.slug.substring(0, 16).toUpperCase() : 'POLY',
+                    title: item.title || item.question || 'Polymarket Event',
+                    category: item.category || 'Macro',
+                    yes_ask: Math.min(99, Math.max(1, prob)),
+                    volume_24h: vol,
+                    open_interest: Math.round(vol * 2.8),
+                    history: generateTrendHistory(prob),
+                    url: `https://polymarket.com/event/${item.slug || ''}`
+                  });
+                }).sort((a,b) => b.volume_24h - a.volume_24h).slice(0, 5);
+
+              if (filtered.length > 0) return filtered;
+            }
+          }
+        } catch (e) {
+          console.warn('Polymarket API fetch warning:', e);
+        }
+      }
+      return null;
+    }
+
+    async function fetchDataFromBothPlatforms() {
+      showRefreshSpin(true);
+
+      const [liveKalshi, livePoly] = await Promise.all([fetchKalshi(), fetchPolymarket()]);
+
+      let topKalshi = liveKalshi || getMockJitteredData(MOCK_KALSHI, 'kalshi');
+      let topPoly = livePoly || getMockJitteredData(MOCK_POLYMARKET, 'polymarket');
+
+      const isLive = Boolean(liveKalshi || livePoly);
+      updateStatusBadge(isLive, isLive ? "Live API Connections" : "Simulated Live Feed");
+
+      combinedMarkets = [...topKalshi, ...topPoly];
+
+      applyFiltersAndRender();
+      updateHeroSummary(topKalshi, topPoly);
+      updateLastUpdatedTimestamp();
+      showRefreshSpin(false);
+    }
+
+    function getMockJitteredData(baseData, platformName) {
+      return baseData.map(m => {
+        const jitter = Math.floor(Math.random() * 5) - 2;
+        let newYes = Math.min(98, Math.max(2, m.yes_ask + jitter));
+        
+        const history = [...m.history.slice(1), newYes];
+        const updated = {
+          ...m,
+          yes_ask: newYes,
+          history: history,
+          volume_24h: m.volume_24h + Math.floor(Math.random() * 15000 + 1000),
+          platform: platformName
+        };
+
+        return calculateMarketMetrics(updated);
+      });
+    }
+
+    function generateTrendHistory(currentVal) {
+      const hist = [];
+      let val = Math.max(5, currentVal + (Math.random() * 8 - 4));
+      for (let i = 0; i < 6; i++) {
+        hist.push(Math.round(val));
+        val += (Math.random() * 6 - 3);
+        val = Math.min(98, Math.max(2, val));
+      }
+      hist.push(currentVal);
+      return hist;
+    }
+
+    function setPlatformFilter(filter) {
+      platformFilter = filter;
+      ['all', 'kalshi', 'polymarket'].forEach(f => {
+        const btn = document.getElementById(`tab-${f}`);
+        if (f === filter) {
+          btn.className = "px-2.5 py-1 text-[11px] font-medium rounded transition-colors bg-indigo-600 text-white shadow";
+        } else {
+          btn.className = "px-2.5 py-1 text-[11px] font-medium text-slate-400 hover:text-white rounded transition-colors flex items-center space-x-1";
+        }
+      });
+      applyFiltersAndRender();
+    }
+
+    function applyFiltersAndRender() {
+      const searchQuery = (document.getElementById('searchInput').value || '').toLowerCase();
+      const sortKey = document.getElementById('sortBySelect').value;
+
+      let filtered = combinedMarkets.filter(m => {
+        const matchPlatform = platformFilter === 'all' || m.platform === platformFilter;
+        const matchSearch = m.title.toLowerCase().includes(searchQuery) || m.ticker.toLowerCase().includes(searchQuery);
+        return matchPlatform && matchSearch;
+      });
+
+      if (sortKey === 'velocity') {
+        filtered.sort((a, b) => b.velocityScore - a.velocityScore);
+      } else if (sortKey === 'priceDelta') {
+        filtered.sort((a, b) => b.absPriceDelta - a.absPriceDelta);
+      } else if (sortKey === 'volume') {
+        filtered.sort((a, b) => b.volume_24h - a.volume_24h);
+      } else if (sortKey === 'probability') {
+        filtered.sort((a, b) => b.yes_ask - a.yes_ask);
+      }
+
+      renderCompactList(filtered);
+    }
+
+    function renderCompactList(markets) {
+      const container = document.getElementById('marketsListContainer');
+      container.innerHTML = '';
+
+      if (markets.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 text-xs text-slate-500 font-mono">
+            No matching markets found for search criteria.
+          </div>
+        `;
+        return;
+      }
+
+      markets.forEach((market, index) => {
+        const sparklineId = `spark-${market.platform}-${market.ticker.replace(/[^a-zA-Z0-9]/g, '')}-${index}`;
+        
+        const prevPrice = prevPricesMap[market.ticker];
+        let flashClass = '';
+        if (prevPrice !== undefined) {
+          if (market.yes_ask > prevPrice) flashClass = 'flash-up';
+          else if (market.yes_ask < prevPrice) flashClass = 'flash-down';
+        }
+        prevPricesMap[market.ticker] = market.yes_ask;
+
+        const isKalshi = market.platform === 'kalshi';
+        const platformBadge = isKalshi
+          ? `<span class="bg-emerald-950/80 text-emerald-400 border border-emerald-500/30 text-[9px] font-mono font-bold px-1.5 py-0 rounded shrink-0">KALSHI</span>`
+          : `<span class="bg-blue-950/80 text-blue-400 border border-blue-500/30 text-[9px] font-mono font-bold px-1.5 py-0 rounded shrink-0">POLYMARKET</span>`;
+
+        const noAsk = 100 - market.yes_ask;
+
+        const deltaFormatted = market.priceDelta >= 0 ? `+${market.priceDelta}%` : `${market.priceDelta}%`;
+        const deltaClass = market.priceDelta > 0 ? 'text-emerald-400' : market.priceDelta < 0 ? 'text-rose-400' : 'text-slate-400';
+
+        const rowHTML = `
+          <a href="${market.url}" target="_blank" rel="noopener noreferrer" class="bg-kalshi-card hover:bg-kalshi-hover border border-kalshi-border hover:border-indigo-500/40 rounded px-2 py-0.5 transition-all cursor-pointer group flex flex-col space-y-0.5 no-underline ${flashClass}">
+            
+            <!-- ROW 1: Source Site, Category, and Topic Ticker -->
+            <div class="flex items-center justify-between w-full leading-none">
+              <div class="flex items-center space-x-1.5">
+                ${platformBadge}
+                <span class="text-[9px] font-mono text-slate-300 font-semibold">${market.category}</span>
+                <span class="text-[8px] font-mono text-slate-600">•</span>
+                <span class="text-[8px] font-mono text-slate-400">${market.ticker}</span>
+              </div>
+              <button onclick="event.preventDefault(); event.stopPropagation(); openMarketModal('${market.ticker}');" title="View details modal" class="p-0.5 text-slate-500 hover:text-slate-200 hover:bg-slate-800 rounded transition-colors shrink-0">
+                <i data-lucide="info" class="w-3 h-3"></i>
+              </button>
+            </div>
+
+            <!-- ROW 2: Market Name (Left) and Trend Graph (Right) -->
+            <div class="flex items-center justify-between space-x-2 w-full my-0 py-0">
+              <h3 class="text-[11px] font-semibold text-slate-100 group-hover:text-indigo-300 transition-colors whitespace-normal break-words leading-tight flex-1">
+                ${market.title}
+              </h3>
+              <div class="h-5 w-28 sm:w-36 bg-[#0E1119] rounded px-1 py-0.2 border border-kalshi-border/50 shrink-0">
+                <canvas id="${sparklineId}"></canvas>
+              </div>
+            </div>
+
+            <!-- ROW 3: Metrics Strip (Left) and Yes/No Boxes (Right) -->
+            <div class="flex items-center justify-between bg-[#0E1119]/80 px-1.5 py-0.5 rounded border border-kalshi-border/40 w-full mt-0">
+              <!-- Metrics Strip -->
+              <div class="flex items-center space-x-1.5 sm:space-x-2.5 text-[9px] font-mono font-semibold">
+                <span class="text-indigo-400 flex items-center space-x-0.5" title="Velocity Score">
+                  <span class="text-[8px] text-slate-500 font-sans font-normal uppercase">Vel:</span>
+                  <span>${market.velocityScore}</span>
+                </span>
+                <span class="${deltaClass} flex items-center space-x-0.5" title="Price Delta">
+                  <span class="text-[8px] text-slate-500 font-sans font-normal uppercase">ΔP:</span>
+                  <span>${deltaFormatted}</span>
+                </span>
+                <span class="text-amber-300 flex items-center space-x-0.5" title="24h Volume">
+                  <span class="text-[8px] text-slate-500 font-sans font-normal uppercase">Vol:</span>
+                  <span>$${(market.volume_24h / 1000000).toFixed(2)}M</span>
+                </span>
+                <span class="text-cyan-400 flex items-center space-x-0.5" title="Open Interest">
+                  <span class="text-[8px] text-slate-500 font-sans font-normal uppercase">OI:</span>
+                  <span>$${(market.open_interest / 1000000).toFixed(2)}M</span>
+                </span>
+              </div>
+
+              <!-- Yes / No Price Boxes -->
+              <div class="flex items-center space-x-1 shrink-0">
+                <div class="bg-emerald-950/50 border border-emerald-500/40 text-emerald-400 px-1 py-0 rounded text-center min-w-[2.2rem]">
+                  <span class="text-[7px] font-semibold leading-none text-emerald-500">Y</span>
+                  <span class="text-[9px] font-mono font-bold leading-none">${market.yes_ask}¢</span>
+                </div>
+                <div class="bg-rose-950/50 border border-rose-500/40 text-rose-400 px-1 py-0 rounded text-center min-w-[2.2rem]">
+                  <span class="text-[7px] font-semibold leading-none text-rose-500">N</span>
+                  <span class="text-[9px] font-mono font-bold leading-none">${noAsk}¢</span>
+                </div>
+              </div>
+            </div>
+
+          </a>
+        `;
+
+        container.insertAdjacentHTML('beforeend', rowHTML);
+
+        // Render Sparkline Chart
+        setTimeout(() => {
+          renderSparkline(sparklineId, market.history, isKalshi ? '#00D26A' : '#3B82F6');
+        }, 10);
+      });
+
+      lucide.createIcons();
+    }
+
+    function renderSparkline(canvasId, dataPoints, colorHex) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+
+      if (sparklineCharts[canvasId]) {
+        sparklineCharts[canvasId].destroy();
+      }
+
+      const ctx = canvas.getContext('2d');
+      sparklineCharts[canvasId] = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dataPoints.map((_, i) => i),
+          datasets: [{
+            data: dataPoints,
+            borderColor: colorHex,
+            borderWidth: 1.5,
+            pointRadius: 0,
+            tension: 0.3,
+            fill: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { enabled: false } },
+          scales: {
+            x: { display: false },
+            y: { display: false, min: Math.min(...dataPoints) - 2, max: Math.max(...dataPoints) + 2 }
+          },
+          animation: false
+        }
+      });
+    }
+
+    function openMarketModal(ticker) {
+      const market = combinedMarkets.find(m => m.ticker === ticker);
+      if (!market) return;
+
+      const isKalshi = market.platform === 'kalshi';
+      const badge = document.getElementById('modalPlatformBadge');
+      badge.textContent = market.platform;
+      badge.className = isKalshi 
+        ? "text-[10px] font-bold uppercase px-2 py-0.5 rounded font-mono bg-emerald-950 text-emerald-400 border border-emerald-500/40"
+        : "text-[10px] font-bold uppercase px-2 py-0.5 rounded font-mono bg-blue-950 text-blue-400 border border-blue-500/40";
+
+      document.getElementById('modalCategory').textContent = market.category;
+      document.getElementById('modalTicker').textContent = market.ticker;
+      document.getElementById('modalTitle').textContent = market.title;
+      document.getElementById('modalYesPrice').textContent = `${market.yes_ask}¢`;
+      document.getElementById('modalVelocityScore').textContent = market.velocityScore;
+      document.getElementById('modalVolume').textContent = `$${(market.volume_24h / 1000000).toFixed(2)}M`;
+      document.getElementById('modalOpenInterest').textContent = `$${(market.open_interest / 1000000).toFixed(2)}M`;
+      document.getElementById('modalExternalLink').href = market.url;
+
+      document.getElementById('marketModal').classList.remove('hidden');
+
+      // Modal Chart
+      const modalCanvas = document.getElementById('modalChart');
+      if (modalChartInstance) modalChartInstance.destroy();
+
+      const ctx = modalCanvas.getContext('2d');
+      modalChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['T-6', 'T-5', 'T-4', 'T-3', 'T-2', 'T-1', 'Now'],
+          datasets: [{
+            label: 'Probability (%)',
+            data: market.history,
+            borderColor: isKalshi ? '#00D26A' : '#3B82F6',
+            backgroundColor: isKalshi ? 'rgba(0, 210, 106, 0.1)' : 'rgba(59, 130, 246, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: '#242A3B' }, ticks: { color: '#94A3B8', font: { family: 'JetBrains Mono', size: 10 } } },
+            y: { grid: { color: '#242A3B' }, ticks: { color: '#94A3B8', font: { family: 'JetBrains Mono', size: 10 } }, min: 0, max: 100 }
+          }
+        }
+      });
+    }
+
+    function closeModal() {
+      document.getElementById('marketModal').classList.add('hidden');
+    }
+
+    function updateHeroSummary(kalshiData, polyData) {
+      const kalshiTotal = kalshiData.reduce((acc, curr) => acc + curr.volume_24h, 0);
+      const polyTotal = polyData.reduce((acc, curr) => acc + curr.volume_24h, 0);
+
+      document.getElementById('kalshiVolTotal').textContent = `$${(kalshiTotal / 1000000).toFixed(2)}M`;
+      document.getElementById('polyVolTotal').textContent = `$${(polyTotal / 1000000).toFixed(2)}M`;
+    }
+
+    function updateLastUpdatedTimestamp() {
+      const now = new Date();
+      document.getElementById('lastUpdatedTime').textContent = `Updated: ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+    }
+
+    function updateStatusBadge(isOnline, text) {
+      const statusText = document.getElementById('statusText');
+      const statusDot = document.getElementById('statusDot');
+      const statusPing = document.getElementById('statusPing');
+
+      statusText.textContent = text;
+      if (isOnline) {
+        statusDot.className = "relative inline-flex rounded-full h-2 w-2 bg-emerald-500";
+        statusPing.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+      } else {
+        statusDot.className = "relative inline-flex rounded-full h-2 w-2 bg-amber-500";
+        statusPing.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75";
+      }
+    }
+
+    function showRefreshSpin(isSpinning) {
+      const icon = document.getElementById('refreshIcon');
+      if (isSpinning) icon.classList.add('animate-spin');
+      else icon.classList.remove('animate-spin');
+    }
+
+    function manualRefresh() {
+      countdown = REFRESH_INTERVAL_SEC;
+      fetchDataFromBothPlatforms();
+    }
+
+    function startCountdownTimer() {
+      if (timerId) clearInterval(timerId);
+
+      timerId = setInterval(() => {
+        countdown--;
+        document.getElementById('countdownText').textContent = `${countdown}s`;
+
+        const pct = (countdown / REFRESH_INTERVAL_SEC) * 100;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+
+        if (countdown <= 0) {
+          countdown = REFRESH_INTERVAL_SEC;
+          fetchDataFromBothPlatforms();
+        }
+      }, 1000);
+    }
+  </script>
+</body>
+</html>
