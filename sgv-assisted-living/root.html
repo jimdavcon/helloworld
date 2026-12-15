@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>San Gabriel Valley Assisted Living Directory (Expanded Services & Rates)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --badge-bg: #eff6ff;
+      --badge-text: #1e40af;
+      --price-text: #166534;
+      --row-alt: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 1360px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    h1 { margin: 0 0 0.5rem 0; font-size: 1.7rem; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.96rem; }
+    .table-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      margin-bottom: 1.5rem;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; min-width: 1080px; }
+    th, td { padding: 0.95rem 1.05rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th {
+      background-color: #f1f5f9;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #334155;
+    }
+    tbody tr:nth-child(even) { background-color: var(--row-alt); }
+    tbody tr:last-child td { border-bottom: none; }
+    .facility-name { font-weight: 700; font-size: 1rem; display: block; margin-bottom: 0.2rem; }
+    .address { font-size: 0.86rem; color: var(--muted); display: block; }
+    .phone { font-size: 0.84rem; color: var(--muted); display: block; margin-top: 0.15rem; }
+    .price-main { font-weight: 700; color: var(--price-text); display: block; margin-bottom: 0.2rem; }
+    .price-note { font-size: 0.83rem; color: var(--muted); display: block; }
+    .services-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      font-size: 0.9rem;
+    }
+    .services-list li { margin-bottom: 0.28rem; }
+    .services-list li:last-child { margin-bottom: 0; }
+    .rating-badge {
+      display: inline-block;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .btn-link {
+      display: inline-block;
+      padding: 0.4rem 0.8rem;
+      background-color: var(--accent);
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-link:hover { background-color: var(--accent-hover); }
+    .no-site { font-size: 0.85rem; color: var(--muted); font-style: italic; }
+    footer { font-size: 0.85rem; color: var(--muted); text-align: center; padding-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>San Gabriel Valley Assisted Living Directory &amp; Expanded Services</h1>
+      <p class="subtitle">
+        Assisted living and senior care communities <strong>north of I-10, west of I-605, and east of Pasadena</strong> (plus retained Alhambra listing) with detailed breakdowns of care levels, clinical support, daily living services, amenities, and recent monthly rate estimates.
+      </p>
+    </header>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 19%;">Facility &amp; Contact</th>
+            <th style="width: 9%;">City</th>
+            <th style="width: 17%;">Estimated Monthly Rate</th>
+            <th style="width: 37%;">Expanded Services &amp; Amenities</th>
+            <th style="width: 9%;">Rating</th>
+            <th style="width: 9%;">Website</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="facility-name">Trinity Hills Estates - Assisted Living</span><span class="address">617 Walnut Ave, Arcadia, CA 91007</span><span class="phone">(626) 320-8635</span></td>
+            <td>Arcadia</td>
+            <td><span class="price-main">~$8,500+/mo starting</span><span class="price-note">Listed starting rate for Walnut residence (Arcadia city avg ~$5,450/mo)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Residential assisted living, early-to-end-stage dementia care, and hospice support with 24/7 caregivers.</li>
+                <li><strong>Clinical &amp; Wellness:</strong> Contracted pharmacy medication management, weekly nurse practitioner visits, physical therapy, concierge MD services, and biweekly geriatric trainer fitness/fall-prevention sessions.</li>
+                <li><strong>Daily Living &amp; Amenities:</strong> Customized meal plans, housekeeping, private quarters, daily crafts, and cognitive activities (Office: Mon–Fri 9 AM–6 PM).</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.6 / 5 (28)</span></td>
+            <td><a class="btn-link" href="https://www.trinityhillsestates.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Arcadia Living</span><span class="address">601 Sunset Blvd, Arcadia, CA 91007</span><span class="phone">(888) 218-8921</span></td>
+            <td>Arcadia</td>
+            <td><span class="price-main">~$3,300+/mo starting</span><span class="price-note">Base starting rate before care-tier add-ons (Arcadia city avg ~$5,450/mo)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Assisted living, short-term respite stays, third-party hospice coordination, and an adult day program with 24-hour trained staff.</li>
+                <li><strong>Daily Support:</strong> Bathing, grooming, dressing, eating assistance, and medication management.</li>
+                <li><strong>Dining &amp; Amenities:</strong> Chef-prepared restaurant-style dining, Life Enrichment Activity Program (LEAP), scheduled transportation, beauty salon, exercise room, and private/companion suites.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.2 / 5 (13)</span></td>
+            <td><a class="btn-link" href="https://www.arcadialivingusa.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Arcadia Retirement Village</span><span class="address">607 W Duarte Rd, Arcadia, CA 91007</span><span class="phone">(626) 447-6070</span></td>
+            <td>Arcadia</td>
+            <td><span class="price-main">~$1,600–$3,500+/mo starting</span><span class="price-note">Independent/base starting from ~$1,600/mo; higher with assisted living care tiers</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Independent/retirement living, assisted living, sensory-based memory programming, and non-ambulatory care with 24-hour staff and 12–16 hours/day on-site nursing.</li>
+                <li><strong>Daily Support:</strong> Bathing, dressing, grooming, incontinence care, transfer assistance, medication management, and meal/activity escorts.</li>
+                <li><strong>Dining &amp; Amenities:</strong> Therapeutic/special diets (low-salt, reduced-sugar), housekeeping/linen service, scheduled medical/outing transportation, and emergency call systems.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">3.7 / 5 (22)</span></td>
+            <td><a class="btn-link" href="https://www.arcadiaretirementvillage.net/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">The Kensington Sierra Madre</span><span class="address">245 W Sierra Madre Blvd, Sierra Madre, CA 91024</span><span class="phone">(626) 355-5700</span></td>
+            <td>Sierra Madre</td>
+            <td><span class="price-main">~$7,387+/mo starting</span><span class="price-note">Studio assisted living starting rate (Sierra Madre city avg ~$5,148/mo)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Enhanced assisted living ("aging in place") plus two dedicated memory care neighborhoods (<em>Connections</em> for early/mid-stage and <em>Haven</em> for advanced dementia).</li>
+                <li><strong>Clinical &amp; Safety:</strong> High-acuity care support, wander-management technology, Positive Approach to Care (PAC) trained staff, and Digital Concierge Family Hub.</li>
+                <li><strong>Amenities:</strong> Restaurant-style culinary service, secured outdoor terraces/gardens, and tailored life-enrichment programming.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.9 / 5 (253)</span></td>
+            <td><a class="btn-link" href="https://www.thekensingtonsierramadre.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Brookdale Monrovia</span><span class="address">201 E Foothill Blvd, Monrovia, CA 91016</span><span class="phone">(626) 301-0204</span></td>
+            <td>Monrovia</td>
+            <td><span class="price-main">~$3,335–$4,660+/mo</span><span class="price-note">Reported range $3,335–$4,006/mo; studio starting ~$4,105–$4,660/mo</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Independent living and customizable tiered assisted living with 24/7 trained emergency response staff.</li>
+                <li><strong>Daily Support:</strong> Bathing, dressing, transfer assistance, and medication management billed only for selected care services.</li>
+                <li><strong>Programs &amp; Amenities:</strong> Signature <em>B-Fit</em> fitness and <em>Brain Fit</em> cognitive programs, library, bistro, game room, scheduled transportation, concierge, and utilities/maintenance included.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.4 / 5 (23)</span></td>
+            <td><a class="btn-link" href="https://www.brookdale.com/en/communities/brookdale-monrovia.html" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Glen Park at Monrovia</span><span class="address">110 N Mountain Ave, Monrovia, CA 91016</span><span class="phone">(626) 357-6818</span></td>
+            <td>Monrovia</td>
+            <td><span class="price-main">~$5,286–$6,786+/mo</span><span class="price-note">Shared bedroom from ~$5,286/mo; private studio from ~$6,786/mo</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Assisted living and specialized memory care with 24-hour caregivers and secured premises.</li>
+                <li><strong>Clinical &amp; Daily Support:</strong> Bathing, grooming, incontinence and medication management, wellness program with in-house medical services, and physician/pharmacy coordination.</li>
+                <li><strong>Amenities:</strong> Three daily meals plus hydration/snacks, daily transportation, weekly outings, live entertainment, housekeeping/laundry, and private or companion suites.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.5 / 5 (26)</span></td>
+            <td><a class="btn-link" href="http://www.glenparkseniorliving.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Henrietta's Leven Oaks by SCH</span><span class="address">120 S Myrtle Ave, Monrovia, CA 91016</span><span class="phone">(626) 699-4613</span></td>
+            <td>Monrovia</td>
+            <td><span class="price-main">~$3,600–$5,105+/mo</span><span class="price-note">Reported starting ~$3,600/mo (1-BR) to ~$5,105/mo (studio)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Independent living, assisted living, and memory care in a historic 41-unit Old Town Monrovia community (licensed capacity up to 80).</li>
+                <li><strong>Clinical &amp; Daily Support:</strong> 24-hour call system, daily living assistance, medication management, diabetes care support, and incidental medical/dental coordination.</li>
+                <li><strong>Amenities:</strong> Dining room service, courtyard with fruit trees, seated aerobics, arts and crafts, and private rooms with en-suite baths.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.7 / 5 (14)</span></td>
+            <td><a class="btn-link" href="https://schcares.com/henriettas-leven-oaks" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Care Central Senior Living</span><span class="address">147 E Central Ave, Monrovia, CA 91016</span><span class="phone">(818) 923-0777</span></td>
+            <td>Monrovia</td>
+            <td><span class="price-main">~$4,850–$6,500+/mo (est.)</span><span class="price-note">Unpublished 6-bed residential board &amp; care; Monrovia city avg ~$4,852/mo</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Intimate 6-resident licensed residential board-and-care home offering 24/7 awake supervision and memory loss support.</li>
+                <li><strong>Daily Support:</strong> Bathing, dressing, grooming, toileting, mobility assistance, and scheduled medication administration.</li>
+                <li><strong>Home Services:</strong> Three fresh home-cooked family-style meals plus snacks tailored to dietary needs, personal laundry, housekeeping, garden access, and daily games/music.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">5.0 / 5 (1)</span></td>
+            <td><a class="btn-link" href="https://www.ccslca.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Westminster Gardens</span><span class="address">1420 Santo Domingo Ave, Duarte, CA 91010</span><span class="phone">(626) 358-2569</span></td>
+            <td>Duarte</td>
+            <td><span class="price-main">~$4,700+/mo starting</span><span class="price-note">1-bedroom starting rate; Life Plan / CCRC entrance fees &amp; care tiers vary</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> 32-acre nonprofit Life Plan / Continuing Care Retirement Community (CCRC) offering independent garden homes, assisted living, <em>Immerse</em> memory support, and short/long-term skilled nursing.</li>
+                <li><strong>Clinical &amp; Wellness:</strong> On-site health center, fall-prevention/wellness programming, and 24-hour nursing support.</li>
+                <li><strong>Amenities:</strong> Fresh dining, lifelong learning/arts programs, landscaped walking grounds, and maintenance-free living.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.8 / 5 (26)</span></td>
+            <td><a class="btn-link" href="https://www.humangood.org/westminster-gardens" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Royal Oaks</span><span class="address">1763 Royal Oaks Dr N, Duarte, CA 91010</span><span class="phone">(626) 359-9371</span></td>
+            <td>Duarte</td>
+            <td><span class="price-main">~$3,229–$5,646+/mo</span><span class="price-note">Studio from $3,229/mo, 1-BR from $4,132/mo, 2-BR from $5,646/mo (+ entrance fee)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> HumanGood Life Plan / CCRC featuring independent apartments/cottages, assisted living, memory care, respite stays, and 24/7 skilled nursing &amp; rehabilitation.</li>
+                <li><strong>Clinical &amp; Daily Support:</strong> Diabetic care, incontinence/non-ambulatory care, medication management, on-site therapists, and wander-guard security.</li>
+                <li><strong>Amenities:</strong> Restaurant-style chef dining, swimming pool, water aerobics, woodworking shop, library, putting green, raised garden beds, and pet-friendly campus.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.2 / 5 (38)</span></td>
+            <td><a class="btn-link" href="https://www.humangood.org/royal-oaks" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Santa Teresita</span><span class="address">819 Buena Vista St, Duarte, CA 91010</span><span class="phone">(626) 408-7802</span></td>
+            <td>Duarte</td>
+            <td><span class="price-main">~$1,350–$4,679+/mo</span><span class="price-note">Manor base listed from ~$1,350/mo; assisted living tiers up to Duarte avg ~$4,679/mo</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Faith-based continuum with independent Manor apartments, assisted living cottages (Good Shepherd &amp; Cristo Rey), memory support, and skilled nursing.</li>
+                <li><strong>Clinical &amp; Security:</strong> RN Care Coordinator, physician communication, keycard entry, and 24-hour security patrols.</li>
+                <li><strong>Amenities:</strong> On-site meals with 24-hour snack galley, free medical transportation within 10 miles, on-site chapel (St. Joseph's), beauty/barber shop, library, and gardens.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.6 / 5 (41)</span></td>
+            <td><a class="btn-link" href="http://www.santa-teresita.org/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Huntington Oaks Village</span><span class="address">1657 Huntington Dr #100, Duarte, CA 91010</span><span class="phone">(626) 303-4552</span></td>
+            <td>Duarte</td>
+            <td><span class="price-main">~$1,673–$2,735/mo (base rent)</span><span class="price-note">55+ independent apartments: Studio $1,673, 1-BR $1,800–$1,886, 2-BR $2,266</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Gated 55+ independent active-adult senior apartments (non-medical; Section 8 vouchers accepted; does not include assisted living personal care).</li>
+                <li><strong>Amenities &amp; Programs:</strong> Swimming pool, clubhouse, billiards/social lounge, movie room, art/hobby workshops, fitness sessions, elevators, and on-site management/maintenance.</li>
+                <li><strong>Location Perks:</strong> Directly across from Duarte Senior Center, near shopping and bus lines (Office: Mon–Fri 9 AM–5 PM, Sat 10 AM–3 PM).</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.7 / 5 (7)</span></td>
+            <td><a class="btn-link" href="http://www.huntingtonoaksvillage.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Gardenia Garden Assisted Living</span><span class="address">1708 Royal Oaks Dr, Duarte, CA 91010</span><span class="phone">(626) 772-3050</span></td>
+            <td>Duarte</td>
+            <td><span class="price-main">~$4,679–$8,500/mo (est.)</span><span class="price-note">Unpublished small care-home rates; Duarte city avg ~$4,679/mo (care homes $6,200–$8,500)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Licensed 6-resident residential assisted living / board-and-care home with 24-hour staff supervision (no short-term respite).</li>
+                <li><strong>Daily Support:</strong> Personalized assistance with bathing, dressing, grooming, medication reminders, and emergency alert systems.</li>
+                <li><strong>Home Services:</strong> Communal home-cooked meals, housekeeping, personal laundry/dry cleaning, transportation assistance, mobile spa services, and landscaped yard.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">5.0 / 5 (3)</span></td>
+            <td><span class="no-site">Not listed</span></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Santa Anita Assisted Living</span><span class="address">5600 Gracewood Ave, Temple City, CA 91780</span><span class="phone">(626) 442-8410</span></td>
+            <td>Temple City</td>
+            <td><span class="price-main">~$3,500+/mo starting</span><span class="price-note">Studio assisted living starting from ~$3,500/mo (Temple City avg ~$4,881/mo)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Assisted living, short-term respite stays, mild cognitive impairment support, and dementia/hospice waivers with 24-hour nursing &amp; supervision.</li>
+                <li><strong>Clinical &amp; Daily Support:</strong> Bathing, dressing, transfers, medication management, behavioral care, and on-site physical therapy/wellness room.</li>
+                <li><strong>Amenities:</strong> Restaurant-style dining, spa/sauna room, music program, housekeeping, concierge, and pet-friendly policies (cats &amp; medium dogs).</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.3 / 5 (44)</span></td>
+            <td><a class="btn-link" href="https://santaanitaal.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Ivy Park at San Marino</span><span class="address">8332 Huntington Dr, San Gabriel, CA 91775</span><span class="phone">(626) 509-3203</span></td>
+            <td>San Gabriel</td>
+            <td><span class="price-main">~$3,495–$3,995+/mo starting</span><span class="price-note">Starting base rate before care-level &amp; floor-plan adjustments (SG avg ~$4,643/mo)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Independent living, assisted living, and dedicated memory care with 24-hour on-site staff.</li>
+                <li><strong>Daily Support:</strong> Personalized assistance with activities of daily living (bathing, dressing, mobility) and medication management.</li>
+                <li><strong>Amenities:</strong> Chef-prepared meals, fitness and wellness classes, scheduled transportation, housekeeping, and wheelchair-accessible common areas with on-site parking.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.6 / 5 (72)</span></td>
+            <td><a class="btn-link" href="https://ivyliving.com/sanmarino/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Grand View Assisted Living</span><span class="address">8550 Palma Vista St, San Gabriel, CA 91775</span><span class="phone">(626) 749-4960</span></td>
+            <td>San Gabriel</td>
+            <td><span class="price-main">~$4,643–$7,000/mo (est.)</span><span class="price-note">Unpublished 6-bed residential care home; San Gabriel city avg ~$4,643/mo (CA median ~$7,000)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Licensed 6-resident residential assisted living and specialized memory care home offering both long-term residency and short-term respite stays with 24/7 support.</li>
+                <li><strong>Daily Support:</strong> Personalized care plans, medication regimen management, personal care, and housekeeping.</li>
+                <li><strong>Home Services:</strong> In-house culinary meal preparation tailored to medical/dietary needs, clinic appointment transportation, and on-site massage/wellness services.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">No rating listed</span></td>
+            <td><a class="btn-link" href="https://grandviewcommunity.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">California Mission Inn</span><span class="address">8417 Mission Dr, Rosemead, CA 91770</span><span class="phone">(626) 287-0438</span></td>
+            <td>Rosemead</td>
+            <td><span class="price-main">~$3,300–$4,935+/mo</span><span class="price-note">Independent/Rose Manor starting from ~$3,300/mo; Rosemead assisted living avg ~$4,935/mo</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> 5-acre multi-level campus offering independent living (Rose Manor), assisted living, memory care, and short-term respite stays with 24-hour staff.</li>
+                <li><strong>Daily Support:</strong> Personal care assistance, medication supervision, housekeeping, and linen/laundry services.</li>
+                <li><strong>Amenities:</strong> Daily meals, fitness classes, social/recreational calendar, scheduled transportation, and wheelchair-accessible grounds.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.5 / 5 (50)</span></td>
+            <td><a class="btn-link" href="https://californiamissioninn.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Gardens of El Monte</span><span class="address">5044 Buffington Rd, El Monte, CA 91732</span><span class="phone">(626) 443-1351</span></td>
+            <td>El Monte</td>
+            <td><span class="price-main">~$2,695–$4,794+/mo</span><span class="price-note">Base starting rate listed from ~$2,695/mo; El Monte assisted living avg ~$4,794/mo</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Skilled nursing and short-term rehabilitation center (rather than traditional residential assisted living) with 24-hour nursing supervision (north of I-10, west of I-605).</li>
+                <li><strong>Clinical &amp; Rehab Services:</strong> Physical, occupational, and speech therapy, wound care, IV therapy, diabetic management, and pain management.</li>
+                <li><strong>Daily Support:</strong> Bathing, daily living assistance, medication management, and specialized therapeutic activity programs.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.7 / 5 (28)</span></td>
+            <td><a class="btn-link" href="http://elmontegardens.com/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+          <tr>
+            <td><span class="facility-name">Silverado The Huntington Memory Care Community</span><span class="address">1118 N Stoneman Ave, Alhambra, CA 91801</span><span class="phone">(626) 308-9777</span></td>
+            <td>Alhambra*</td>
+            <td><span class="price-main">~$9,870+/mo starting</span><span class="price-note">All-inclusive specialized memory care (*retained from prior list; south of Pasadena)</span></td>
+            <td>
+              <ul class="services-list">
+                <li><strong>Care Levels:</strong> Dedicated memory care community exclusively serving individuals with Alzheimer's and other dementias across three tailored care neighborhoods.</li>
+                <li><strong>Clinical &amp; Cognitive Care:</strong> 24-hour on-site licensed nurses, master's-level social workers, dementia-specific brain health programs, and fall/wander safety protocols.</li>
+                <li><strong>Amenities:</strong> All-inclusive dining, housekeeping, family support groups, and secure outdoor garden spaces.</li>
+              </ul>
+            </td>
+            <td><span class="rating-badge">4.7 / 5 (56)</span></td>
+            <td><a class="btn-link" href="https://www.silverado.com/locations/the-huntington/" target="_blank" rel="noopener noreferrer">Visit Website</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      Prepared December 2026 &bull; Service summaries and rate estimates compiled from community websites, CareScout, Caring.com, Mirador Living, and public state licensing directories. Confirm current care assessments, staffing, and monthly fees directly with each facility.
+    </footer>
+  </div>
+</body>
+</html>
