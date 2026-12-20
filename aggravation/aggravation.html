@@ -32,7 +32,9 @@ li span:last-child{color:var(--muted)}
 svg{width:100%;height:auto;display:block;aspect-ratio:1;background:var(--board);border:2px solid var(--ink);border-radius:6px}
 .m{stroke:var(--ink);stroke-width:1.5}
 .m.mv{stroke-width:4;cursor:pointer}
-.dice{display:flex;gap:26px;margin:10px 0 0;align-items:stretch}
+.dice{display:flex;gap:26px;align-items:stretch}
+.ctl{display:flex;gap:16px;align-items:center;margin-top:8px;min-height:56px}
+.ctl .info{flex:1;min-width:0}
 .dw{display:flex;flex-direction:column;gap:4px}
 .rr{margin:0;padding:4px 6px;font-size:13px}
 .die{width:52px;height:52px;font:bold 26px Georgia,serif;margin:0;padding:0;background:var(--panel);color:var(--ink)}
@@ -85,11 +87,15 @@ main.gm #codeBar{width:100%;max-width:95vmin;margin-bottom:2px}
   </section>
 
   <section id="game" class="hide">
-    <div class="err" id="net"></div>
-    <div class="status" id="status"></div>
-    <div class="msg" id="msg"></div>
     <svg id="board" viewBox="34 34 332 332" role="img" aria-label="Aggravation board"></svg>
-    <div class="dice" id="dice"></div>
+    <div class="ctl">
+      <div class="dice" id="dice"></div>
+      <div class="info">
+        <div class="status" id="status"></div>
+        <div class="msg" id="msg"></div>
+        <div class="err" id="net"></div>
+      </div>
+    </div>
     <ul id="roster"></ul>
     <div class="bar">
       <button id="leaveBtn2" class="alt">Leave</button>
@@ -147,7 +153,7 @@ const newToken = () => Math.random().toString(36).slice(2) + Math.random().toStr
 function store(k, v){ try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function load(k){ try { const v = JSON.parse(localStorage.getItem(k)); return v && Date.now() - v.ts < 30*60e3 ? v : null; } catch (e) { return null; } }
 
-function show(id){ ['menu','lobby','game'].forEach(s => $(s).classList.toggle('hide', s !== id)); document.querySelector('main').classList.toggle('gm', id === 'game'); $('codeBar').classList.toggle('hide', id === 'menu'); }
+function show(id){ ['menu','lobby','game'].forEach(s => $(s).classList.toggle('hide', s !== id)); document.querySelector('main').classList.toggle('gm', id === 'game'); $('codeBar').classList.toggle('hide', id !== 'lobby'); }
 function fresh(){ return {phase:'lobby', players:[], nSeats:0, sides:[], marbles:[], turn:0, rolled:false, pending:2, slot:0, bonus:false, stats:[], dice:[0,0], used:[true,true], msg:'', winner:null}; }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function sName(seat){ return state.players[seat].name; }
@@ -159,7 +165,7 @@ function reset(msg, forget){
   if (peer) { try { peer.destroy(); } catch (e) {} }
   peer = hostConn = state = null; conns = {}; toks = []; isHost = false;
   if (forget || !live) { store(KEY_JOIN, null); store(KEY_HOST, null); }
-  live = false; busy = false;
+  live = false; busy = false; letSleep();
   $('err').textContent = msg || ''; $('net').textContent = '';
   showSaved();
   show('menu');
@@ -312,7 +318,7 @@ async function hostGame(resume, tries = 0){
     setTimeout(() => { if (peer === p) hostGame(snap); }, 1500);
   });
   p.on('open', () => {
-    clearTimeout(timer); live = true; busy = false; $('net').textContent = ''; $('err').textContent = '';
+    clearTimeout(timer); live = true; busy = false; $('net').textContent = ''; $('err').textContent = ''; keepAwake();
     isHost = true; roomCode = code; me = 0;
     if (resume) { myToken = resume.tok; toks = resume.toks.slice(); state = resume.state; state.players.forEach((q,i) => q.on = i === 0); }
     else { myToken = newToken(); toks = [myToken]; state = fresh(); state.players.push({name:myName, on:true}); }
@@ -421,7 +427,7 @@ function lost(){
 }
 function onState(d, you){
   if (!d || ![d.players, d.sides, d.marbles, d.dice, d.used].every(Array.isArray)) return;
-  clearTimeout(timer); live = true; busy = false;
+  clearTimeout(timer); live = true; busy = false; keepAwake();
   store(KEY_JOIN, {ts:Date.now(), code:joinCode, tok:myToken, name:myName});
   if (lostAt) { lostAt = 0; clearInterval(retryTimer); retryTimer = null; }
   $('net').textContent = '';
@@ -494,7 +500,7 @@ function render(){
   else if (myTurn) s = !state.rolled ? (!state.bonus ? 'Your turn: roll the dice' : state.pending === 2 ? 'Doubles! Reroll both dice' : 'Reroll your 6')
     : selDie === null ? 'Tap the die you want to play first'
     : pickM !== null ? 'Tap where to move' : 'Tap a highlighted marble to play the ' + state.dice[selDie];
-  else s = state.players[state.turn].on ? sName(state.turn) + ' (' + sCol(state.turn) + ') is playing…' : 'Waiting for ' + sName(state.turn) + ' to reconnect…';
+  else s = state.players[state.turn].on ? sName(state.turn) + ' (' + sCol(state.turn) + ') is playing.' + (state.rolled && state.dice[0] > 0 ? ' Rolled ' + state.dice[0] + ' and ' + state.dice[1] + '.' : '') : 'Waiting for ' + sName(state.turn) + ' to reconnect…';
   $('status').textContent = s;
   $('msg').textContent = state.msg;
   if (!myTurn || !state.rolled) pickM = null;
@@ -511,8 +517,8 @@ function render(){
     const side = state.sides[mySeat], [x,y] = pos(side, pickM, np);
     svg += `<circle data-np="${np}" cx="${x}" cy="${y}" r="14" fill="${COLORS[side]}" fill-opacity=".3" stroke="${COLORS[side]}" stroke-width="3" stroke-dasharray="4 3" style="cursor:pointer"/>`;
   });
-  $('board').innerHTML = `<g transform="rotate(${rot} 200 200)">${svg}</g>`;
-  $('dice').innerHTML =
+  $('board').innerHTML = `<g transform="rotate(${rot} 200 200)">${svg}</g><text x="40" y="50" font-size="12" font-weight="bold" fill="currentColor" fill-opacity=".75" pointer-events="none">Game code: ${isHost ? roomCode : joinCode}</text>`;
+  $('dice').innerHTML = !myTurn ? '' :
     [0,1].filter(d => d === 0 || state.dice[1] > 0 || (!state.rolled && state.pending === 2)).map(d => `<button class="die${d===selDie&&myTurn&&state.rolled?' sel':''}${selDie===null&&playable.includes(d)?' pick':''}" data-d="${d}" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}" ${playable.includes(d)?'':'disabled'}>${state.dice[d]||'–'}</button>`).join('') +
     (myTurn && !state.rolled ? `<button id="rollBtn">${!state.bonus ? 'Roll dice' : state.pending === 2 ? 'Reroll both dice' : 'Reroll the 6'}</button>` : '');
   $('roster').innerHTML = state.players.slice(0, state.nSeats).map((p,i) =>
@@ -553,7 +559,12 @@ $('board').onclick = e => {
   if (t.length === 1) send({t:'move', d:selDie, m, np:t[0]});
   else { pickM = m; render(); }
 };
+// Keep the screen on during a game: Chrome on Android freezes a page (and drops its server connection) once the screen sleeps.
+let wl = null;
+async function keepAwake(){ try { if ('wakeLock' in navigator && !wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) {} }
+function letSleep(){ try { if (wl) wl.release(); } catch (e) {} wl = null; }
 function wake(){
+  if (state) keepAwake();
   if (isHost && peer && peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} }
   else if (!isHost && state && !lostAt && !(hostConn && hostConn.open)) lost();
 }
