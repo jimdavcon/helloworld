@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aggravation</title>
 <style>
-:root{--bg:#e8ecf1;--panel:#fff;--ink:#1b2430;--muted:#5d6b7c;--line:#c5ced9;--btn:#1b2430;--btnink:#fff;--board:#f4efe4}
+:root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono","Courier New",monospace;--bg:#e8ecf1;--panel:#fff;--ink:#1b2430;--muted:#5d6b7c;--line:#c5ced9;--btn:#1b2430;--btnink:#fff;--board:#f4efe4}
 @media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1c222b;--ink:#e8ecf1;--muted:#93a0b0;--line:#33404f;--btn:#e8ecf1;--btnink:#12161c;--board:#262d38}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif;padding:12px}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:15px/1.5 var(--mono);padding:12px}
 main{width:100%;max-width:460px;background:var(--panel);border:2px solid var(--ink);border-radius:6px;padding:20px}
 h1{margin:0 0 4px;font-size:28px;letter-spacing:-.5px}
 p{margin:0 0 14px;color:var(--muted)}
@@ -37,11 +37,13 @@ svg{width:100%;height:auto;display:block;aspect-ratio:1;background:var(--board);
 .ctl .info{flex:1;min-width:0}
 .dw{display:flex;flex-direction:column;gap:4px}
 .rr{margin:0;padding:4px 6px;font-size:13px}
-.die{width:52px;height:52px;font:bold 26px Georgia,serif;margin:0;padding:0;background:var(--panel);color:var(--ink)}
+.die{width:52px;height:52px;font:bold 26px var(--mono);margin:0;padding:0;background:var(--panel);color:var(--ink)}
 .die.sel{outline:4px solid #00798c}
 .die:disabled{opacity:.35}
 .die.pick{outline:3px dashed #00798c}
-#rollBtn{margin:0;flex:1}
+#rollBtn{margin:6px 0 0;width:auto;padding:8px 14px}
+.die.ro{display:grid;place-items:center;border:2px solid var(--ink);border-radius:4px;background:var(--panel)}
+.die.used{opacity:.4}
 main.gm{max-width:none;padding:6px;border-width:0;background:transparent;display:flex;flex-direction:column;align-items:center}
 main.gm>section{width:100%;max-width:95vmin;display:flex;flex-direction:column}
 main.gm h1{display:none}
@@ -94,9 +96,9 @@ main.gm #codeBar{width:100%;max-width:95vmin;margin-bottom:2px}
         <div class="status" id="status"></div>
         <div class="msg" id="msg"></div>
         <div class="err" id="net"></div>
+        <div id="act"></div>
       </div>
     </div>
-    <ul id="roster"></ul>
     <div class="bar">
       <button id="leaveBtn2" class="alt">Leave</button>
       <button id="skipBtn" class="alt hide"></button>
@@ -500,7 +502,7 @@ function render(){
   else if (myTurn) s = !state.rolled ? (!state.bonus ? 'Your turn: roll the dice' : state.pending === 2 ? 'Doubles! Reroll both dice' : 'Reroll your 6')
     : selDie === null ? 'Tap the die you want to play first'
     : pickM !== null ? 'Tap where to move' : 'Tap a highlighted marble to play the ' + state.dice[selDie];
-  else s = state.players[state.turn].on ? sName(state.turn) + ' (' + sCol(state.turn) + ') is playing.' + (state.rolled && state.dice[0] > 0 ? ' Rolled ' + state.dice[0] + ' and ' + state.dice[1] + '.' : '') : 'Waiting for ' + sName(state.turn) + ' to reconnect…';
+  else s = state.players[state.turn].on ? sName(state.turn) + ' (' + sCol(state.turn) + ') is playing.' : 'Waiting for ' + sName(state.turn) + ' to reconnect…';
   $('status').textContent = s;
   $('msg').textContent = state.msg;
   if (!myTurn || !state.rolled) pickM = null;
@@ -517,12 +519,23 @@ function render(){
     const side = state.sides[mySeat], [x,y] = pos(side, pickM, np);
     svg += `<circle data-np="${np}" cx="${x}" cy="${y}" r="14" fill="${COLORS[side]}" fill-opacity=".3" stroke="${COLORS[side]}" stroke-width="3" stroke-dasharray="4 3" style="cursor:pointer"/>`;
   });
-  $('board').innerHTML = `<g transform="rotate(${rot} 200 200)">${svg}</g><text x="40" y="50" font-size="12" font-weight="bold" fill="currentColor" fill-opacity=".75" pointer-events="none">Game code: ${isHost ? roomCode : joinCode}</text>`;
-  $('dice').innerHTML = !myTurn ? '' :
-    [0,1].filter(d => d === 0 || state.dice[1] > 0 || (!state.rolled && state.pending === 2)).map(d => `<button class="die${d===selDie&&myTurn&&state.rolled?' sel':''}${selDie===null&&playable.includes(d)?' pick':''}" data-d="${d}" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}" ${playable.includes(d)?'':'disabled'}>${state.dice[d]||'–'}</button>`).join('') +
-    (myTurn && !state.rolled ? `<button id="rollBtn">${!state.bonus ? 'Roll dice' : state.pending === 2 ? 'Reroll both dice' : 'Reroll the 6'}</button>` : '');
-  $('roster').innerHTML = state.players.slice(0, state.nSeats).map((p,i) =>
-    `<li><span><span class="dot" style="background:${COLORS[state.sides[i]]}"></span>${esc(p.name)}${i===me?' (you)':''}${p.on?'':' (offline)'}<small class="st">6s ${(state.stats[i]||{}).s|0} · Doubles ${(state.stats[i]||{}).d|0} · Kills ${(state.stats[i]||{}).k|0}</small></span><span>${state.marbles[i].filter(q=>q>LAST).length}/4 home${i===state.turn&&state.winner===null?' · turn':''}</span></li>`).join('');
+  const showSecond = state.dice[1] > 0 || (!state.rolled && state.pending === 2);
+  $('dice').innerHTML = [0,1].filter(d => d === 0 || showSecond).map(d => myTurn
+    ? `<button class="die${d===selDie&&state.rolled?' sel':''}${selDie===null&&playable.includes(d)?' pick':''}" data-d="${d}" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}" ${playable.includes(d)?'':'disabled'}>${state.dice[d]||'–'}</button>`
+    : `<div class="die ro${state.rolled && state.used[d] ? ' used' : ''}" role="img" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}">${state.dice[d]||'–'}</div>`).join('');
+  $('act').innerHTML = myTurn && !state.rolled ? `<button id="rollBtn">${!state.bonus ? 'Roll dice' : state.pending === 2 ? 'Reroll both dice' : 'Reroll the 6'}</button>` : '';
+  // Player labels sit around each player's base holes (kept upright when the board is turned).
+  let labels = '';
+  state.players.slice(0, state.nSeats).forEach((pl, i) => {
+    let [dx, dy] = baseCenter(state.sides[i]).map(v => v - 200);
+    for (let r = 0; r < rot / 90; r++) [dx, dy] = [-dy, dx];
+    const cx = 200 + dx, cy = 200 + dy, st = state.stats[i] || {s:0, d:0, k:0};
+    const turn = i === state.turn && state.winner === null;
+    const nm = pl.name.length > 8 ? pl.name.slice(0, 7) + '…' : pl.name;
+    labels += `<text x="${cx}" y="${cy-30}" text-anchor="middle" font-size="8.5" font-weight="${turn?'bold':'normal'}" ${turn?'text-decoration="underline"':''} fill="currentColor"><tspan fill="${pl.on?'#66a182':'#d1495b'}">●</tspan> ${esc(nm)}${i===me?' (you)':''}${pl.on?'':' off'}</text>`
+      + `<text x="${cx}" y="${cy+36}" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity=".85">6s ${st.s} · D ${st.d} · K ${st.k}</text>`;
+  });
+  $('board').innerHTML = `<g transform="rotate(${rot} 200 200)">${svg}</g>${labels}<text x="40" y="46" font-size="8" font-weight="bold" fill="currentColor" fill-opacity=".6" pointer-events="none">Game code: ${isHost ? roomCode : joinCode}</text>`;
   const skip = isHost && state.winner === null && !state.players[state.turn].on;
   $('skipBtn').classList.toggle('hide', !skip); if (skip) $('skipBtn').textContent = 'Skip ' + sName(state.turn) + '’s turn';
   $('againBtn').classList.toggle('hide', !(isHost && state.winner !== null));
@@ -546,9 +559,9 @@ $('leaveBtn').onclick = $('leaveBtn2').onclick = () => {
 };
 $('dice').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  if (b.id === 'rollBtn') return send({t:'roll'});
   selDie = +b.dataset.d; pickM = null; render();
 };
+$('act').onclick = e => { if (e.target.closest('#rollBtn')) send({t:'roll'}); };
 $('board').onclick = e => {
   if (!state) return;
   const seat = me < state.nSeats ? me : -1;
