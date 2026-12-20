@@ -29,11 +29,11 @@ li span:last-child{color:var(--muted)}
 #net{font-size:12px;min-height:0;margin:0}
 .err{color:#d1495b;min-height:24px;margin:8px 0 0}
 .hide{display:none!important}
-svg{width:100%;height:auto;display:block;aspect-ratio:1;background:var(--board);border:2px solid var(--ink);border-radius:6px}
+svg{display:block;width:100%;height:auto}
 .m{stroke:var(--ink);stroke-width:1.5}
 .m.mv{stroke-width:4;cursor:pointer}
 .dice{display:flex;gap:26px;align-items:stretch}
-.ctl{display:flex;gap:16px;align-items:center;margin-top:8px;min-height:56px}
+.ctl{display:flex;gap:14px;align-items:center;margin-top:8px;min-height:56px;flex:none}
 .ctl .info{flex:1;min-width:0}
 .dw{display:flex;flex-direction:column;gap:4px}
 .rr{margin:0;padding:4px 6px;font-size:13px}
@@ -41,18 +41,19 @@ svg{width:100%;height:auto;display:block;aspect-ratio:1;background:var(--board);
 .die.sel{outline:4px solid #00798c}
 .die:disabled{opacity:.35}
 .die.pick{outline:3px dashed #00798c}
-#rollBtn{margin:6px 0 0;width:auto;padding:8px 14px}
+#rollBtn{margin:0;width:auto;padding:12px 16px}
 .die.ro{display:grid;place-items:center;border:2px solid var(--ink);border-radius:4px;background:var(--panel)}
 .die.used{opacity:.4}
 main.gm{max-width:none;padding:6px;border-width:0;background:transparent;display:flex;flex-direction:column;align-items:center}
 main.gm>section{width:100%;max-width:95vmin;display:flex;flex-direction:column}
 main.gm h1{display:none}
-main.gm svg{width:95vmin;max-width:100%;margin:0 auto}
+/* The board takes whatever height is left after the dice row and the buttons, so every control stays on screen. */
+main.gm svg{flex:1 1 0;min-height:0;width:100%;height:auto}
 body:has(main.gm){padding:2px}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:10px}
+.bar{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:10px}
 .bar button{width:auto;margin:0;padding:8px 16px}
-main.gm{min-height:calc(100vh - 4px);min-height:calc(100dvh - 4px)}
-main.gm>section#game{flex:1}
+main.gm{height:calc(100vh - 4px);height:calc(100dvh - 4px);box-sizing:border-box}
+main.gm>section#game{flex:1;min-height:0}
 .codeBar,#codeBar{font-size:12px;font-weight:bold;letter-spacing:1px;color:var(--muted);margin:0 0 6px;text-align:left}
 main.gm #codeBar{width:100%;max-width:95vmin;margin-bottom:2px}
 </style>
@@ -523,6 +524,8 @@ function render(){
   $('dice').innerHTML = [0,1].filter(d => d === 0 || showSecond).map(d => myTurn
     ? `<button class="die${d===selDie&&state.rolled?' sel':''}${selDie===null&&playable.includes(d)?' pick':''}" data-d="${d}" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}" ${playable.includes(d)?'':'disabled'}>${state.dice[d]||'–'}</button>`
     : `<div class="die ro${state.rolled && state.used[d] ? ' used' : ''}" role="img" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}">${state.dice[d]||'–'}</div>`).join('');
+  const showRoll = myTurn && !state.rolled;
+  $('status').classList.toggle('hide', showRoll); $('msg').classList.toggle('hide', showRoll);
   $('act').innerHTML = myTurn && !state.rolled ? `<button id="rollBtn">${!state.bonus ? 'Roll dice' : state.pending === 2 ? 'Reroll both dice' : 'Reroll the 6'}</button>` : '';
   // Player labels sit around each player's base holes (kept upright when the board is turned).
   let labels = '';
@@ -535,7 +538,7 @@ function render(){
     labels += `<text x="${cx}" y="${cy-30}" text-anchor="middle" font-size="8.5" font-weight="${turn?'bold':'normal'}" ${turn?'text-decoration="underline"':''} fill="currentColor"><tspan fill="${pl.on?'#66a182':'#d1495b'}">●</tspan> ${esc(nm)}${i===me?' (you)':''}${pl.on?'':' off'}</text>`
       + `<text x="${cx}" y="${cy+36}" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity=".85">6s ${st.s} · D ${st.d} · K ${st.k}</text>`;
   });
-  $('board').innerHTML = `<g transform="rotate(${rot} 200 200)">${svg}</g>${labels}<text x="40" y="46" font-size="8" font-weight="bold" fill="currentColor" fill-opacity=".6" pointer-events="none">Game code: ${isHost ? roomCode : joinCode}</text>`;
+  $('board').innerHTML = `<rect x="35" y="35" width="330" height="330" rx="6" style="fill:var(--board);stroke:currentColor;stroke-width:2"/><g transform="rotate(${rot} 200 200)">${svg}</g>${labels}<text x="40" y="46" font-size="8" font-weight="bold" fill="currentColor" fill-opacity=".6" pointer-events="none">Game code: ${isHost ? roomCode : joinCode}</text>`;
   const skip = isHost && state.winner === null && !state.players[state.turn].on;
   $('skipBtn').classList.toggle('hide', !skip); if (skip) $('skipBtn').textContent = 'Skip ' + sName(state.turn) + '’s turn';
   $('againBtn').classList.toggle('hide', !(isHost && state.winner !== null));
