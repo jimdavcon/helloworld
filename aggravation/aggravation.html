@@ -24,24 +24,24 @@ li{display:flex;justify-content:space-between;align-items:center;padding:6px 0;b
 li span:last-child{color:var(--muted)}
 .st{display:block;font-size:11px;color:var(--muted);margin-left:20px;line-height:1.3}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
-.status{font-size:14px;font-weight:bold;min-height:20px;line-height:1.3}
-.msg{color:var(--muted);font-size:12px;min-height:16px;line-height:1.3;margin:0 0 4px}
-#net{font-size:12px;min-height:0;margin:0}
+.status{font-size:13px;font-weight:bold;min-height:0;line-height:1.25}
+.msg{color:var(--muted);font-size:11px;min-height:0;line-height:1.25;margin:2px 0 0}
+#net{font-size:11px;line-height:1.25;min-height:0;margin:2px 0 0}
 .err{color:#d1495b;min-height:24px;margin:8px 0 0}
 .hide{display:none!important}
 svg{display:block;width:100%;height:auto}
 .m{stroke:var(--ink);stroke-width:1.5}
 .m.mv{stroke-width:4;cursor:pointer}
-.dice{display:flex;gap:26px;align-items:stretch}
-.ctl{display:flex;gap:14px;align-items:center;margin-top:8px;min-height:56px;flex:none}
-.ctl .info{flex:1;min-width:0}
+.dice{display:flex;gap:22px;align-items:center;flex:none}
+.ctl{display:flex;gap:14px;align-items:center;margin-top:4px;height:68px;flex:none}
+.ctl .info{flex:1;min-width:0;height:68px;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
 .dw{display:flex;flex-direction:column;gap:4px}
 .rr{margin:0;padding:4px 6px;font-size:13px}
-.die{width:52px;height:52px;font:bold 26px var(--mono);margin:0;padding:0;background:var(--panel);color:var(--ink)}
+.die{width:68px;height:68px;font:bold 34px var(--mono);margin:0;padding:0;background:var(--panel);color:var(--ink)}
 .die.sel{outline:4px solid #00798c}
 .die:disabled{opacity:.35}
 .die.pick{outline:3px dashed #00798c}
-#rollBtn{margin:0;width:auto;padding:12px 16px}
+#rollBtn{margin:0;width:auto;padding:12px 14px;font-size:14px}
 .die.ro{display:grid;place-items:center;border:2px solid var(--ink);border-radius:4px;background:var(--panel)}
 .die.used{opacity:.4}
 main.gm{max-width:none;padding:6px;border-width:0;background:transparent;display:flex;flex-direction:column;align-items:center}
@@ -90,7 +90,7 @@ main.gm #codeBar{width:100%;max-width:95vmin;margin-bottom:2px}
   </section>
 
   <section id="game" class="hide">
-    <svg id="board" viewBox="34 34 332 332" role="img" aria-label="Aggravation board"></svg>
+    <svg id="board" viewBox="34 34 332 332" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Aggravation board"></svg>
     <div class="ctl">
       <div class="dice" id="dice"></div>
       <div class="info">
@@ -160,7 +160,6 @@ function show(id){ ['menu','lobby','game'].forEach(s => $(s).classList.toggle('h
 function fresh(){ return {phase:'lobby', players:[], nSeats:0, sides:[], marbles:[], turn:0, rolled:false, pending:2, slot:0, bonus:false, stats:[], dice:[0,0], used:[true,true], msg:'', winner:null}; }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function sName(seat){ return state.players[seat].name; }
-function sCol(seat){ return NAMES[state.sides[seat]]; }
 
 function reset(msg, forget){
   clearTimeout(timer); clearInterval(retryTimer);
@@ -499,11 +498,11 @@ function render(){
   else if (playable.length === 1) selDie = playable[0];
   else if (selDie === null || !playable.includes(selDie)) selDie = null;
   let s;
-  if (state.winner !== null) s = (state.winner === mySeat ? 'You win!' : sName(state.winner) + ' wins!') + ' (' + sCol(state.winner) + ')';
+  if (state.winner !== null) s = (state.winner === mySeat ? 'You win!' : sName(state.winner) + ' wins!');
   else if (myTurn) s = !state.rolled ? (!state.bonus ? 'Your turn: roll the dice' : state.pending === 2 ? 'Doubles! Reroll both dice' : 'Reroll your 6')
     : selDie === null ? 'Tap the die you want to play first'
     : pickM !== null ? 'Tap where to move' : 'Tap a highlighted marble to play the ' + state.dice[selDie];
-  else s = state.players[state.turn].on ? sName(state.turn) + ' (' + sCol(state.turn) + ') is playing.' : 'Waiting for ' + sName(state.turn) + ' to reconnect…';
+  else s = state.players[state.turn].on ? sName(state.turn) + ' is playing.' : 'Waiting for ' + sName(state.turn) + ' to reconnect…';
   $('status').textContent = s;
   $('msg').textContent = state.msg;
   if (!myTurn || !state.rolled) pickM = null;
@@ -520,10 +519,11 @@ function render(){
     const side = state.sides[mySeat], [x,y] = pos(side, pickM, np);
     svg += `<circle data-np="${np}" cx="${x}" cy="${y}" r="14" fill="${COLORS[side]}" fill-opacity=".3" stroke="${COLORS[side]}" stroke-width="3" stroke-dasharray="4 3" style="cursor:pointer"/>`;
   });
+  const dieStyle = `style="background:${COLORS[state.sides[state.turn]]};color:#1b2430"`;
   const showSecond = state.dice[1] > 0 || (!state.rolled && state.pending === 2);
   $('dice').innerHTML = [0,1].filter(d => d === 0 || showSecond).map(d => myTurn
-    ? `<button class="die${d===selDie&&state.rolled?' sel':''}${selDie===null&&playable.includes(d)?' pick':''}" data-d="${d}" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}" ${playable.includes(d)?'':'disabled'}>${state.dice[d]||'–'}</button>`
-    : `<div class="die ro${state.rolled && state.used[d] ? ' used' : ''}" role="img" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}">${state.dice[d]||'–'}</div>`).join('');
+    ? `<button class="die${d===selDie&&state.rolled?' sel':''}${selDie===null&&playable.includes(d)?' pick':''}" data-d="${d}" ${dieStyle} aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}" ${playable.includes(d)?'':'disabled'}>${state.dice[d]||'–'}</button>`
+    : `<div class="die ro${state.rolled && state.used[d] ? ' used' : ''}" ${dieStyle} role="img" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}">${state.dice[d]||'–'}</div>`).join('');
   const showRoll = myTurn && !state.rolled;
   $('status').classList.toggle('hide', showRoll); $('msg').classList.toggle('hide', showRoll);
   $('act').innerHTML = myTurn && !state.rolled ? `<button id="rollBtn">${!state.bonus ? 'Roll dice' : state.pending === 2 ? 'Reroll both dice' : 'Reroll the 6'}</button>` : '';
