@@ -33,16 +33,16 @@ svg{display:block;width:100%;height:auto}
 .m{stroke:var(--ink);stroke-width:1.5}
 .m.mv{stroke-width:4;cursor:pointer}
 /* Dice, status text and Leave sit in one panel exactly as wide as the board. */
-.dice{display:flex;gap:10px;align-items:center;flex:none}
-.stage{width:min(100%,calc(100vh - 112px));width:min(100%,calc(100dvh - 112px));margin:0 auto;display:flex;flex-direction:column;gap:4px}
+.dice{display:flex;gap:8px;align-items:center;flex:none}
+.stage{width:min(100%,calc(100vh - 100px));width:min(100%,calc(100dvh - 100px));margin:0 auto;display:flex;flex-direction:column;gap:4px}
 .stage svg{aspect-ratio:1;height:auto}
-.ctl{display:flex;gap:8px;align-items:center;height:84px;flex:none;border:2px solid var(--ink);border-radius:6px;padding:6px;background:var(--panel)}
+.ctl{display:flex;gap:8px;align-items:center;height:72px;flex:none;border:2px solid var(--ink);border-radius:6px;padding:6px;background:var(--panel)}
 .ctl .info{flex:1;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
 .ctl>button{width:auto;margin:0;padding:6px 10px;font-size:13px;flex:none}
 .xbtn{display:flex;gap:6px;margin-top:3px}
 .xbtn button{width:auto;margin:0;padding:3px 8px;font-size:11px}
-.die{display:grid;place-items:center;width:64px;height:64px;margin:0;padding:0;border:2px solid var(--ink);border-radius:10px}
-.die svg{width:80%;height:80%}
+.die{display:grid;place-items:center;width:43px;height:43px;margin:0;padding:0;border:2px solid var(--ink);border-radius:8px}
+.die svg{width:88%;height:88%}
 .die.sel{outline:4px solid #00798c;outline-offset:1px}
 .die.pick{outline:3px dashed #00798c;outline-offset:1px}
 .die:disabled,.die.used{opacity:.4}
@@ -159,8 +159,9 @@ function sName(seat){ return state.players[seat].name; }
 function reset(msg, forget){
   clearTimeout(timer); clearInterval(retryTimer);
   hostTimers.concat(clientTimers).forEach(clearInterval); hostTimers = []; clientTimers = []; retryTimer = null; lostAt = 0;
-  if (peer) { try { peer.destroy(); } catch (e) {} }
-  peer = hostConn = state = null; conns = {}; toks = []; isHost = false;
+  const old = peer;
+  peer = hostConn = state = null; conns = {}; toks = []; isHost = false;   // cleared first so the close events below can't trigger a reconnect
+  if (old) { try { old.destroy(); } catch (e) {} }
   if (forget || !live) { store(KEY_JOIN, null); store(KEY_HOST, null); }
   live = false; busy = false; letSleep();
   $('err').textContent = msg || ''; $('net').textContent = '';
@@ -365,8 +366,8 @@ function detach(conn){
   if (!tok || conns[tok] !== conn) return;
   delete conns[tok];
   const i = toks.indexOf(tok); if (i < 0) return;
-  if (state.phase === 'lobby') { toks.splice(i, 1); state.players.splice(i, 1); }
-  else state.players[i].on = false;     // keep the seat so they can reconnect
+  if (state.phase === 'lobby' || i >= state.nSeats) { toks.splice(i, 1); state.players.splice(i, 1); }   // observers hold no seat
+  else state.players[i].on = false;     // keep the seat so a player can reconnect
   broadcast();
 }
 function broadcast(){
@@ -478,9 +479,9 @@ function boardSvg(active){
   return s + `<circle cx="200" cy="200" r="13" fill="none" stroke="currentColor" stroke-width="3"/>`;
 }
 // Dice faces use spots (pips) instead of numerals.
-const PIPS = {1:[[50,50]], 2:[[28,28],[72,72]], 3:[[28,28],[50,50],[72,72]], 4:[[28,28],[72,28],[28,72],[72,72]],
-  5:[[28,28],[72,28],[50,50],[28,72],[72,72]], 6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
-function dieFace(v){ return `<svg viewBox="0 0 100 100" aria-hidden="true">${(PIPS[v] || []).map(([x,y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#1b2430"/>`).join('')}</svg>`; }
+const PIPS = {1:[[50,50]], 2:[[26,26],[74,74]], 3:[[26,26],[50,50],[74,74]], 4:[[26,26],[74,26],[26,74],[74,74]],
+  5:[[26,26],[74,26],[50,50],[26,74],[74,74]], 6:[[26,22],[74,22],[26,50],[74,50],[26,78],[74,78]]};
+function dieFace(v){ return `<svg viewBox="0 0 100 100" aria-hidden="true">${(PIPS[v] || []).map(([x,y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#1b2430"/>`).join('')}</svg>`; }
 
 // ---------- UI ----------
 function movable(seat, d){ return state.rolled && !state.used[d] ? [0,1,2,3].filter(m => targets(seat, m, state.dice[d]).length) : []; }
@@ -507,7 +508,7 @@ function render(){
   if (state.winner !== null) s = (state.winner === mySeat ? 'You win!' : sName(state.winner) + ' wins!');
   else if (myTurn) s = selDie === null ? 'Tap the die you want to play first'
     : pickM !== null ? 'Tap where to move' : 'Tap a highlighted marble to play the ' + state.dice[selDie];
-  else s = state.players[state.turn].on ? sName(state.turn) + ' is playing.' : 'Waiting for ' + sName(state.turn) + ' to reconnect…';
+  else s = state.players[state.turn].on ? '' : 'Waiting for ' + sName(state.turn) + ' to reconnect…';
   $('status').textContent = s;
   $('msg').textContent = state.msg;
   if (!myTurn || !state.rolled) pickM = null;
