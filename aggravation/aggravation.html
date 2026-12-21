@@ -520,10 +520,12 @@ function render(){
     svg += `<circle data-np="${np}" cx="${x}" cy="${y}" r="14" fill="${COLORS[side]}" fill-opacity=".3" stroke="${COLORS[side]}" stroke-width="3" stroke-dasharray="4 3" style="cursor:pointer"/>`;
   });
   const dieStyle = `style="background:${COLORS[state.sides[state.turn]]};color:#1b2430"`;
+  // At the start of a player's turn the dice are blank until they roll; a bonus reroll keeps the previous numbers visible.
+  const val = d => (state.rolled || state.bonus) && state.dice[d] ? state.dice[d] : '';
   const showSecond = state.dice[1] > 0 || (!state.rolled && state.pending === 2);
   $('dice').innerHTML = [0,1].filter(d => d === 0 || showSecond).map(d => myTurn
-    ? `<button class="die${d===selDie&&state.rolled?' sel':''}${selDie===null&&playable.includes(d)?' pick':''}" data-d="${d}" ${dieStyle} aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}" ${playable.includes(d)?'':'disabled'}>${state.dice[d]||'–'}</button>`
-    : `<div class="die ro${state.rolled && state.used[d] ? ' used' : ''}" ${dieStyle} role="img" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}">${state.dice[d]||'–'}</div>`).join('');
+    ? `<button class="die${d===selDie&&state.rolled?' sel':''}${selDie===null&&playable.includes(d)?' pick':''}" data-d="${d}" ${dieStyle} aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}" ${playable.includes(d)?'':'disabled'}>${val(d)}</button>`
+    : `<div class="die ro${state.rolled && state.used[d] ? ' used' : ''}" ${dieStyle} role="img" aria-label="Die ${d+1}: ${state.dice[d]||'not rolled'}">${val(d)}</div>`).join('');
   const showRoll = myTurn && !state.rolled;
   $('status').classList.toggle('hide', showRoll); $('msg').classList.toggle('hide', showRoll);
   $('act').innerHTML = myTurn && !state.rolled ? `<button id="rollBtn">${!state.bonus ? 'Roll dice' : state.pending === 2 ? 'Reroll both dice' : 'Reroll the 6'}</button>` : '';
