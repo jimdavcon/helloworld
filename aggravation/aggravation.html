@@ -53,6 +53,10 @@ main.gm h1{display:none}
 body:has(main.gm){padding:2px}
 .codeBar,#codeBar{font-size:12px;font-weight:bold;letter-spacing:1px;color:var(--muted);margin:0 0 6px;text-align:left}
 main.gm #codeBar{width:100%;max-width:95vmin;margin-bottom:2px}
+#players{height:210px;overflow-y:auto;margin:8px 0}
+#leaveBtn{display:block;width:auto;margin:30px 0 0 auto;padding:6px 12px;font-size:13px}
+.verTag{font-size:10px;color:var(--muted);text-align:right;margin-top:8px}
+main.gm .verTag{display:none}
 </style>
 </head>
 <body>
@@ -80,6 +84,7 @@ main.gm #codeBar{width:100%;max-width:95vmin;margin-bottom:2px}
 
   <section id="lobby" class="hide">
     <p id="lobbyHint"></p>
+    <div class="err" id="lobbyNote"></div>
     <div class="code" id="roomCode"></div>
     <ul id="players"></ul>
     <button id="startBtn">Start game</button>
@@ -101,6 +106,7 @@ main.gm #codeBar{width:100%;max-width:95vmin;margin-bottom:2px}
       </div>
     </div>
   </section>
+  <div class="verTag" id="verTag"></div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -138,6 +144,8 @@ async function peerOptions(){
 }
 
 
+// Release number. Increase it by 1 with every new copy of this file: the host refuses players on a different version.
+const VERSION = 1;
 const $ = id => document.getElementById(id);
 const COLORS = ['#d1495b','#2a9db5','#edae49','#66a182'], NAMES = ['Red','Blue','Yellow','Green'];
 const SIDES = {2:[0,2], 3:[0,1,2], 4:[0,1,2,3]};
@@ -147,6 +155,33 @@ let myToken = '', me = 0, toks = [], conns = {}, lastSeen = {}, roomCode = '', j
 let hostTimers = [], clientTimers = [], retryTimer = null, lostAt = 0, lastHost = 0, live = false, busy = false, lastTick = 0;
 const selfConn = {open:false, send(){}};
 const KEY_JOIN = 'agg-join', KEY_HOST = 'agg-host';
+// Room ids are 'ttt-CODE' (epoch 0) or 'ttt-CODE-N'. If the server still holds a dead copy of the host's id
+// (it can for a minute or more after a crash or reload), the resumed host simply moves to the next epoch.
+const MAX_EPOCH = 6;
+const pid = (code, e) => 'ttt-' + code + (e ? '-' + e : '');
+let roomEpoch = 0, gen = 0, noteTimer = null;
+function note(t){   // a short-lived notice for the host
+  $('net').textContent = t; $('lobbyNote').textContent = t;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { if ($('net').textContent === t) $('net').textContent = ''; $('lobbyNote').textContent = ''; }, 8000);
+}
+// Reload this page from the server (not the cache). The saved session makes it rejoin automatically afterwards.
+function forceReload(hostVer){
+  let prev = null; try { prev = JSON.parse(sessionStorage.getItem('agg-reload')); } catch (e) {}
+  if (prev && prev.hv === hostVer && Date.now() - prev.ts < 120000) {   // already tried: don't loop forever
+    reset('Still on version ' + VERSION + ' after reloading, but the host has version ' + hostVer + '. Clear your browser’s cached data for this page, or open the newest link or file.', true);
+    return;
+  }
+  try { sessionStorage.setItem('agg-reload', JSON.stringify({hv:hostVer, ts:Date.now()})); } catch (e) {}
+  $('err').textContent = 'Updating to version ' + hostVer + '…';
+  try { if (peer) peer.destroy(); } catch (e) {}
+  const u = new URL(location.href); u.searchParams.set('r', Date.now());
+  location.replace(u.toString());
+}
+function versionMismatch(hostVer){
+  if (typeof hostVer === 'number' && hostVer > VERSION) forceReload(hostVer);
+  else reset('The host is running an older version' + (typeof hostVer === 'number' ? ' (' + hostVer : ' (unknown') + ', you have ' + VERSION + '). Ask the host to reload the page, then try again.', true);
+}
 const newToken = () => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
 function store(k, v){ try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function load(k){ try { const v = JSON.parse(localStorage.getItem(k)); return v && Date.now() - v.ts < 30*60e3 ? v : null; } catch (e) { return null; } }
@@ -157,7 +192,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 function sName(seat){ return state.players[seat].name; }
 
 function reset(msg, forget){
-  clearTimeout(timer); clearInterval(retryTimer);
+  gen++; clearTimeout(timer); clearInterval(retryTimer);
   hostTimers.concat(clientTimers).forEach(clearInterval); hostTimers = []; clientTimers = []; retryTimer = null; lostAt = 0;
   const old = peer;
   peer = hostConn = state = null; conns = {}; toks = []; isHost = false;   // cleared first so the close events below can't trigger a reconnect
@@ -174,7 +209,10 @@ function showSaved(){
   $('menuForm').classList.toggle('hide', !!role);
   $('resumeBox').classList.toggle('hide', !role);
   if (!role) return;
-  $('resumeText').textContent = role === 'host' ? 'Your hosted game ' + h.code + ' is still saved.' : 'Your game ' + j.code + ' is still saved.';
+  const code = (h || j).code;
+  $('resumeText').textContent = busy
+    ? (role === 'host' ? 'This page restarted. Reconnecting to your hosted game ' + code + ' (your game is saved). This usually takes a few seconds.' : 'This page restarted. Rejoining game ' + code + '…')
+    : (role === 'host' ? 'Your hosted game ' + code + ' was interrupted. Resume it or abandon it.' : 'Your game ' + code + ' was interrupted. Rejoin it or leave it.');
   $('retryBtn').textContent = role === 'host' ? 'Resume hosting' : 'Rejoin game';
   $('abandonBtn').textContent = role === 'host' ? 'Abandon game' : 'Leave game';
   $('retryBtn').classList.toggle('hide', busy);
@@ -293,36 +331,42 @@ function startGame(){
 }
 
 // ---------- Host networking ----------
-function saveHost(){ if (isHost) store(KEY_HOST, {ts:Date.now(), code:roomCode, tok:myToken, toks, state}); }
+function saveHost(){ if (isHost) store(KEY_HOST, {ts:Date.now(), code:roomCode, epoch:roomEpoch, tok:myToken, toks, state}); }
 async function hostGame(resume, tries = 0){
   if (needLibrary()) return;
   if (!resume) store(KEY_JOIN, null);
+  const g = gen, epoch = resume ? resume.epoch || 0 : 0, mem = !!(resume && resume.mem);   // mem: rebuilding from the game in memory
   myName = resume ? resume.state.players[0].name : $('name').value.trim() || 'Host';
   $('err').textContent = resume ? 'Resuming…' : 'Connecting…';
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const code = resume ? resume.code : Array.from({length:4}, () => letters[Math.floor(Math.random()*letters.length)]).join('');
-  const p = peer = new Peer('ttt-' + code, await peerOptions());
-  timer = setTimeout(() => { if (peer === p && !isHost) reset(BROKER_MSG); }, 12000);
+  const p = peer = new Peer(pid(code, epoch), await peerOptions());
+  if (g !== gen) { try { p.destroy(); } catch (e) {} if (peer === p) peer = null; return; }   // left while waiting
+  const retry = () => { clearTimeout(timer); try { p.destroy(); } catch (e) {} if (peer === p) peer = null; setTimeout(() => { if (g === gen) hostGame(resume, tries + 1); }, 3000); };
+  timer = setTimeout(() => { if (peer === p && !isHost) { if (mem) retry(); else reset(BROKER_MSG); } }, 12000);
   p.on('error', e => {
     if (peer !== p) return;
     if (e.type === 'unavailable-id') {
       p.destroy(); peer = null; clearTimeout(timer);
       if (!resume) hostGame();
-      else if (tries < 40) { $('err').textContent = 'Waiting for the old connection to clear…'; setTimeout(() => hostGame(resume, tries + 1), 3000); }
-      else reset('Couldn’t resume: the old room is still registered. Try again in a minute.');
-    } else if (!isHost) reset(e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error' ? BROKER_MSG : 'Connection problem: ' + e.type);
+      else if (epoch + 1 < MAX_EPOCH) hostGame({...resume, epoch: epoch + 1}, tries);
+      else reset('Couldn’t resume: too many old connections are still registered. Try again in a minute.');
+    } else if (!isHost) {
+      if (mem) retry();
+      else reset(e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error' ? BROKER_MSG : 'Connection problem: ' + e.type);
+    }
   });
   p.on('disconnected', () => { if (peer === p) { try { p.reconnect(); } catch (e) {} } });
   p.on('close', () => {      // the server connection was lost for good: rebuild it automatically from the game in memory
     if (peer !== p || !isHost) return;
-    const snap = {code, tok:myToken, toks:toks.slice(), state};
+    const snap = {code, epoch:roomEpoch, mem:true, tok:myToken, toks:toks.slice(), state};
     hostTimers.forEach(clearInterval); hostTimers = []; isHost = false;
     $('net').textContent = 'Reconnecting to the server…';
-    setTimeout(() => { if (peer === p) hostGame(snap); }, 1500);
+    setTimeout(() => { if (peer === p && g === gen) hostGame(snap); }, 1500);
   });
   p.on('open', () => {
     clearTimeout(timer); live = true; busy = false; $('net').textContent = ''; $('err').textContent = ''; keepAwake();
-    isHost = true; roomCode = code; me = 0;
+    isHost = true; roomCode = code; roomEpoch = epoch; me = 0;
     if (resume) { myToken = resume.tok; toks = resume.toks.slice(); state = resume.state; state.players.forEach((q,i) => q.on = i === 0); }
     else { myToken = newToken(); toks = [myToken]; state = fresh(); state.players.push({name:myName, on:true}); }
     conns = {}; selfConn.tok = myToken; conns[myToken] = selfConn;
@@ -344,6 +388,12 @@ function hostWatch(){
 function onHostMessage(conn, msg){
   if (!msg || typeof msg !== 'object' || !state) return;
   if (msg.t === 'hello') {
+    if (msg.ver !== VERSION) {   // different release: tell them (so they can reload) and don't seat them
+      note((String(msg.name || 'A player').slice(0,16)) + ' tried to join with a different version (' + (msg.ver === undefined ? 'old' : msg.ver) + ', host has ' + VERSION + ').');
+      try { conn.send({t:'version', host:VERSION}); } catch (e) {}
+      setTimeout(() => { try { conn.close(); } catch (e) {} }, 800);
+      return;
+    }
     const tok = String(msg.tok || '').slice(0,64); if (!tok) return;
     let i = toks.indexOf(tok);
     if (i < 0) {
@@ -371,7 +421,7 @@ function detach(conn){
   broadcast();
 }
 function broadcast(){
-  toks.forEach((tok, i) => { const c = conns[tok]; if (c && c.open) c.send({t:'state', state, you:i}); });
+  toks.forEach((tok, i) => { const c = conns[tok]; if (c && c.open) c.send({t:'state', state, you:i, ver:VERSION}); });
   render(); saveHost();
 }
 
@@ -394,27 +444,52 @@ async function joinGame(saved){
   connectHost(true);
 }
 async function connectHost(first){
+  const g = gen;
   if (first) $('err').textContent = 'Connecting…';
   if (peer) { try { peer.destroy(); } catch (e) {} }
   hostConn = null;
   const p = peer = new Peer(undefined, await peerOptions());
-  let ice = 'none';
+  if (g !== gen) { try { p.destroy(); } catch (e) {} if (peer === p) peer = null; return; }
+  let ice = 'none', winner = null, launched = 0, missing = 0;
   if (first) { clearTimeout(timer); timer = setTimeout(() => { if (peer === p && !state) reset('Found the room but couldn’t open a direct connection (network state: ' + ice + '). Your network may be blocking device-to-device connections' + (relayOn ? ' and the relay server.' : '. Add a relay (TURN) server in the file’s settings.')); }, 20000); }
-  p.on('error', e => {
-    if (peer !== p || state) return;     // once in a game, the retry loop handles failures
-    reset(e.type === 'peer-unavailable' ? 'No room found with that code.' : e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error' ? BROKER_MSG : 'Connection problem: ' + e.type);
-  });
-  p.on('open', () => {
-    if (!state) $('err').textContent = 'Reached the server. Contacting the host…';
-    const c = hostConn = p.connect('ttt-' + joinCode, {reliable: true});
+  // Try the room id, then (if it is missing or silent) the later epochs a resumed host may be using.
+  const launchNext = () => {
+    if (peer !== p || winner || launched >= MAX_EPOCH) return;
+    const c = p.connect(pid(joinCode, launched++), {reliable: true});
+    setTimeout(launchNext, 1500);
     c.on('iceStateChanged', s => {
+      if (winner && winner !== c) return;
       ice = s;
       if (!state) $('err').textContent = 'Contacting the host… (network state: ' + s + ')';
       if (s === 'failed' && !state && peer === p) reset('Couldn’t open a direct connection to the host (network state: failed).');
     });
-    c.on('open', () => { c.send({t:'hello', tok:myToken, name:myName}); lastHost = Date.now(); });
-    c.on('data', msg => { lastHost = Date.now(); if (msg && msg.t === 'state') onState(msg.state, msg.you); });
-    c.on('close', () => { if (hostConn === c && state) lost(); else if (hostConn === c) reset('The host left the game.'); });
+    c.on('open', () => {
+      if (winner) { try { c.close(); } catch (e) {} return; }
+      winner = hostConn = c;
+      c.send({t:'hello', tok:myToken, name:myName, ver:VERSION}); lastHost = Date.now();
+    });
+    c.on('data', msg => {
+      if (c !== winner || !msg) return;
+      lastHost = Date.now();
+      if (msg.t === 'version') return versionMismatch(msg.host);
+      if (msg.t === 'state') { if (msg.ver !== VERSION) return versionMismatch(msg.ver); onState(msg.state, msg.you); }
+    });
+    c.on('close', () => { if (c !== winner) return; if (hostConn === c && state) lost(); else if (hostConn === c) reset('The host left the game.'); });
+  };
+  p.on('error', e => {
+    if (peer !== p) return;
+    if (e.type === 'peer-unavailable') {
+      if (winner) return;
+      if (++missing >= MAX_EPOCH && !state) reset('No room found with that code.');
+      else launchNext();
+      return;
+    }
+    if (state) return;     // once in a game, the retry loop handles failures
+    reset(e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error' ? BROKER_MSG : 'Connection problem: ' + e.type);
+  });
+  p.on('open', () => {
+    if (!state) $('err').textContent = 'Reached the server. Contacting the host…';
+    launchNext();
   });
 }
 function lost(){
@@ -541,7 +616,7 @@ function render(){
     labels += `<text x="${cx}" y="${y1}" text-anchor="middle" font-size="8.5" font-weight="${turn?'bold':'normal'}" ${turn?'text-decoration="underline"':''} fill="currentColor"><tspan fill="${pl.on?'#66a182':'#d1495b'}">●</tspan> ${esc(nm)}${i===me?' (you)':''}${pl.on?'':' off'}</text>`
       + `<text x="${cx}" y="${y2}" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity=".85">6s ${st.s} · D ${st.d} · K ${st.k}</text>`;
   });
-  $('board').innerHTML = `<rect x="35" y="35" width="330" height="330" rx="6" style="fill:var(--board);stroke:currentColor;stroke-width:2"/><g transform="rotate(${rot} 200 200)">${svg}</g>${labels}<text x="40" y="46" font-size="8" font-weight="bold" fill="currentColor" fill-opacity=".6" pointer-events="none">Game code: ${isHost ? roomCode : joinCode}</text>`;
+  $('board').innerHTML = `<rect x="35" y="35" width="330" height="330" rx="6" style="fill:var(--board);stroke:currentColor;stroke-width:2"/><g transform="rotate(${rot} 200 200)">${svg}</g>${labels}<text x="40" y="46" font-size="8" font-weight="bold" fill="currentColor" fill-opacity=".6" pointer-events="none">Game code: ${isHost ? roomCode : joinCode}</text><text x="363" y="363" text-anchor="end" font-size="6.5" fill="currentColor" fill-opacity=".45" pointer-events="none">v${VERSION}</text>`;
   const skip = isHost && state.winner === null && !state.players[state.turn].on;
   $('skipBtn').classList.toggle('hide', !skip); if (skip) $('skipBtn').textContent = 'Skip ' + sName(state.turn) + '’s turn';
   $('againBtn').classList.toggle('hide', !(isHost && state.winner !== null));
@@ -560,7 +635,10 @@ $('skipBtn').onclick = skipTurn;
 $('startBtn').onclick = startGame;
 $('againBtn').onclick = startGame;
 $('leaveBtn').onclick = $('leaveBtn2').onclick = () => {
-  if (state && state.phase === 'game' && state.winner === null && !confirm(isHost ? 'Leave and end this game for everyone?' : 'Leave this game? You won’t be able to rejoin.')) return;
+  const inGame = state && state.phase === 'game' && state.winner === null;
+  const q = isHost ? (inGame ? 'Leave and end this game for everyone?' : 'Close this room? Everyone will be disconnected.')
+                   : (inGame ? 'Leave this game? You won’t be able to rejoin.' : null);
+  if (q && !confirm(q)) return;
   reset('', true);
 };
 $('dice').onclick = e => {
@@ -588,6 +666,7 @@ function wake(){
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 window.addEventListener('online', wake);
+$('verTag').textContent = 'version ' + VERSION;
 autoResume();
 </script>
 </body>
